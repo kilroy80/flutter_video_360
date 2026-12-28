@@ -1,8 +1,8 @@
 # video_360
 
-Play equirectangular 360° videos in Flutter. Drag to look around, or move your phone to change the viewing direction. Use `WebUri` for network video, `AssetUri` for Flutter assets and `FileUri` for files on a mobile device.
+Play 360° videos in Flutter on Android, iOS and the web. Drag to look around or, on a phone, move the device. For the best result, use a video recorded or exported as an **equirectangular panorama**. This is a flat image of the entire scene, usually twice as wide as it is tall.
 
-[Quick start](#quick-start) · [Flutter assets](#flutter-assets) · [Local files](#local-files-on-android-and-ios) · [Controls](#playback-controls) · [Orientation](#screen-orientation) · [Web setup](#web-setup) · [Full sample](#full-sample) · [Example app](example/lib/main.dart)
+[Install](#installation) · [Quick start](#quick-start) · [Video sources](#video-sources) · [Playback controls](#playback-controls) · [Troubleshooting](#troubleshooting) · [Full sample](#full-sample)
 
 ## Supported features
 
@@ -18,40 +18,84 @@ Play equirectangular 360° videos in Flutter. Drag to look around, or move your 
 
 Playback depends on the codecs supported by the device or browser.
 
-## Quick start
+## Installation
 
-Use Flutter 3.47.0 or later with Dart 3.13.0 or later in the 3.x series. Target Android 7.0 (API 24) or later, iOS 15.0 or later, or a browser with WebGL 2.
+Use Flutter 3.47.0 or later with Dart 3.13 or later in the 3.x series. Target Android 7.0 (API 24) or later, iOS 15.0 or later, or a browser with WebGL 2.
+
+Run this command from the folder containing your app’s `pubspec.yaml`.
 
 ```sh
 flutter pub add video_360
 ```
 
-Import the package and place the view in a widget with a bounded size. For a complete screen with playback buttons, progress and rotation controls, see the [full sample](#full-sample).
+### Optional UI dependency
+
+Both the [quick start](#quick-start) and the [full sample](#full-sample) use `material_ui` for their buttons and layout. To run them unchanged, add it to your app if you haven’t already. Skip this step if you use your own controls.
+
+```sh
+flutter pub add material_ui
+```
+
+## Quick start
+
+Paste this example into `lib/main.dart` in a sample app. It plays a public HLS stream, so you can try it without adding a video file to the project.
 
 ```dart
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:video_360/video_360.dart';
 
-Widget buildPlayer(ValueChanged<Video360Controller> onReady) {
-  return AspectRatio(
-    aspectRatio: 16 / 9,
-    child: Video360View(
-      source: const WebUri(
-        'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+void main() {
+  Video360Controller? controller;
+
+  runApp(MaterialApp(
+    home: Scaffold(
+      body: SafeArea(
+        child: Column(children: [
+          Expanded(
+            child: Video360View(
+              source: const WebUri(
+                'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+              ),
+              onVideo360ViewCreated: (player) => controller = player,
+            ),
+          ),
+          TextButton(
+            onPressed: () => controller?.play(),
+            child: const Text('Play'),
+          ),
+        ]),
       ),
-      autoPlay: true,
-      onVideo360ViewCreated: onReady,
-      onPlayInfo: (info) => debugPrint('${info.duration} / ${info.total} ms'),
     ),
-  );
+  ));
 }
 ```
 
-Keep the controller passed to `onVideo360ViewCreated` to control that view. Each view has its own controller, playback position, loop setting and sensor preference.
+Run `flutter run` on mobile or `flutter run -d chrome` on the web. **Press Play**, then drag across the video to look around. The example waits for a tap so it also works in browsers that block autoplay.
 
-## Flutter assets
+Three parts of this example work together.
 
-Put the MP4 in your app and declare it under the existing `flutter` section of `pubspec.yaml`.
+1. `Video360View` displays the video. `Expanded` gives it the space above the button.
+2. `source` tells the view where to find the video. Change this line to play your own video.
+3. `onVideo360ViewCreated` gives you the controller for this view. The button uses it to start playback.
+
+## Video sources
+
+Choose a source based on where your video lives. Each example below can replace the value of `source` in the quick start.
+
+| Where is the video? | Source | When to use it |
+| --- | --- | --- |
+| On a server | `WebUri(videoUrl)` | Stream without bundling the video. |
+| In your Flutter project | `AssetUri('assets/videos/tour.mp4')` | Ship a video that is available immediately after installation. |
+| Already on the phone | `FileUri(localFile.path)` | Play a completed download or a file selected by the user. Mobile only. |
+
+### Network video with WebUri
+
+Pass the direct HTTPS URL of an MP4 file or an HLS playlist (`.m3u8`). A link to a page containing a video player usually points to HTML and cannot be played directly.
+
+### Flutter assets
+
+1. Put the file in your project at `assets/videos/tour.mp4`.
+2. Add the path under the existing `flutter` section in `pubspec.yaml`.
 
 ```yaml
 flutter:
@@ -59,20 +103,23 @@ flutter:
     - assets/videos/tour.mp4
 ```
 
-Rebuild the app. Use the same relative key in `Video360View(source: const AssetUri('assets/videos/tour.mp4'), ...)` or switch an existing player to the asset.
+3. Run `flutter pub get` and restart the app with this source.
 
 ```dart
-await controller.load(
-  source: const AssetUri('assets/videos/tour.mp4'),
-  autoPlay: true,
-);
+source: const AssetUri('assets/videos/tour.mp4'),
 ```
 
-Pass the key as written in `pubspec.yaml`, including any spaces. Flutter handles the asset directory on each platform. On mobile, bundled videos work offline and increase the installation size. For large videos, consider streaming or downloading them after installation. On the web, the browser requests the deployed asset from the server.
+Use the exact path from `pubspec.yaml`, including any spaces. On mobile, the video works offline and increases the installation size. On the web, Flutter serves the asset with your site. For large videos that users may never watch, consider streaming or downloading them on demand.
 
-## Local files on Android and iOS
+### Local files on Android and iOS
 
-**A file path tells the player where to look. It does not grant permission to read the file.** The simplest option is to download the MP4 into your app’s own storage and pass its absolute path to `FileUri`. This keeps the video out of your installation package and allows offline playback after the download finishes.
+Use `FileUri` when your app already has a readable file. For example, if your download code returns a `dart:io` file named `localFile`, use its absolute path.
+
+```dart
+source: FileUri(localFile.path),
+```
+
+**A file path tells the player where to look. It does not grant read access.** For offline playback without a storage permission prompt, download the MP4 into your app’s own Documents or Application Support directory. Your app handles downloads, file selection and permissions. Wait for the download to finish before starting playback.
 
 | Where is the video? | Can the app play it? |
 | --- | --- |
@@ -82,17 +129,7 @@ Pass the key as written in `pubspec.yaml`, including any spaces. Flutter handles
 | Another app’s private directory | A path alone cannot open it. Obtain a shared or exported copy. |
 | A file on the browser user’s device | Unsupported. Serve it from a web server and use `WebUri`. |
 
-Your app handles downloading, file selection and permissions. Wait for the download to finish and keep the file readable throughout playback. The plugin passes the location to the native player without loading the entire video into Dart memory.
-
-```dart
-// localFile is a dart:io File that your app can read.
-await controller.load(
-  source: FileUri(localFile.path),
-  autoPlay: true,
-);
-```
-
-You can also pass `source: FileUri(localFile.path)` when creating the view.
+Keep the file readable throughout playback. The plugin passes its location to the native player without loading the entire video into Dart memory.
 
 - **Android and iOS** accept an absolute path or an encoded `file://` URI. Pass a raw path directly, even if it contains spaces, Unicode or `#`. The plugin encodes it for you.
 - **Android** also accepts a `content://` URI from a picker or content provider. Keep the read grant valid. A saved URI string alone may stop working after an app restart.
@@ -101,6 +138,8 @@ You can also pass `source: FileUri(localFile.path)` when creating the view.
 See [Android app-specific storage](https://developer.android.com/training/data-storage/app-specific) and [Apple security-scoped URLs](https://developer.apple.com/documentation/foundation/nsurl) for platform details.
 
 ## View options
+
+Use these parameters when creating a `Video360View`. For example, add `autoPlay: true` and `loop: true` to start automatically and repeat the video.
 
 | `Video360View` parameter | Default | Behavior |
 | --- | --- | --- |
@@ -114,16 +153,27 @@ See [Android app-specific storage](https://developer.android.com/training/data-s
 
 ## Playback controls
 
-Change the widget’s `source` or call `load()` on its controller. Each load defaults to manual playback and preserves the current loop and sensor settings unless you override them.
+The quick start stores the controller in a local variable. In a `StatefulWidget`, keep it in a field on your `State` class so it survives rebuilds. You receive the controller from the view and can use it as soon as the callback runs.
 
 ```dart
-await controller.load(source: WebUri(videoUrl), autoPlay: true);
-await controller.setUseSensor(false); // Touch only on mobile.
-await controller.setLoop(true);
-await controller.load(source: null); // Clear the video.
+Video360Controller? controller;
+
+void onPlayerReady(Video360Controller player) {
+  controller = player;
+}
+
+Future<void> changeVideo(String videoUrl) async {
+  await controller?.load(source: WebUri(videoUrl), autoPlay: true);
+}
 ```
 
-All positions and offsets are in **milliseconds**.
+Set `onVideo360ViewCreated: onPlayerReady` on the view. Call `changeVideo(videoUrl)` from a button or menu when the user chooses another video. You can also change the widget’s `source` and rebuild it.
+
+Each `load()` defaults to manual playback and keeps the current loop and sensor settings unless you override them. Use `controller?.load(source: null)` to clear the video.
+
+### Controller methods
+
+Call these methods on the controller, for example `await controller?.stop()`. All positions and offsets are in **milliseconds**. Use `jumpTo` for a point on the timeline and `seekTo` for a change relative to the current position.
 
 | Method | Effect |
 | --- | --- |
@@ -138,7 +188,33 @@ All positions and offsets are in **milliseconds**.
 
 On Android and web, seeking preserves the current play or pause state and `reset()` pauses at the beginning. On iOS, seeking and resetting start playback.
 
-### Screen orientation
+### Playback updates
+
+Add `onPlayInfo` to the view to update a progress indicator. The field names are easy to mix up. **`duration` is the current position** and **`total` is the full length**.
+
+```dart
+onPlayInfo: (info) {
+  final seconds = info.duration ~/ 1000;
+  final length = info.total ~/ 1000;
+  debugPrint('$seconds / $length s');
+},
+```
+
+For a single reading, await the matching controller method.
+
+| Callback field | Controller method | Meaning |
+| --- | --- | --- |
+| `info.duration` | `getCurrentPosition()` | Current position in milliseconds |
+| `info.total` | `getDuration()` | Full video length in milliseconds |
+| `info.isPlaying` | `isPlaying()` | Whether playback is running |
+
+## Sensor controls
+
+Dragging works on every platform. On Android and iOS, device motion is also enabled by default. Set `useSensor: false` on the view for touch only. To change the setting during playback, call `await controller?.setUseSensor(false)` or `await controller?.setUseSensor(true)`.
+
+Each player keeps its own sensor setting. Changing it leaves the playback position unchanged. The web uses mouse or touch gestures only.
+
+## Screen orientation
 
 **To follow your app’s existing rotation settings, skip `setOrientation()`.** On Android and iOS, motion controls automatically follow the displayed screen orientation, even when you switch modes without turning the phone.
 
@@ -163,17 +239,9 @@ Future<void> releaseOrientation(Video360Controller controller) =>
 
 `system` clears the preference without restoring a previous app-specific lock. If your app normally requires portrait, request `portrait` again when leaving the player. The OS may restrict rotation. Use `MediaQuery.orientationOf(context)` to read the actual layout after a request.
 
-### Playback updates
+## Playback lifecycle
 
-Use `onPlayInfo` for a progress display or await a controller method for a single reading.
-
-| Callback field | Controller method | Meaning |
-| --- | --- | --- |
-| `info.duration` | `getCurrentPosition()` | Current position in milliseconds |
-| `info.total` | `getDuration()` | Full video length in milliseconds |
-| `info.isPlaying` | `isPlaying()` | Whether playback is running |
-
-### App lifecycle
+Each `Video360View` has its own controller and playback position. If you display multiple videos, store each controller separately.
 
 On Android and iOS, playback and motion tracking pause when the app becomes inactive. When the app returns, each view resumes only if it was playing. A manually paused video stays paused. This behavior applies while the view survives. Save the position in your app if you need to restore playback after process termination.
 
@@ -188,11 +256,26 @@ Use `AssetUri` for a declared Flutter asset or `WebUri` for a server URL. A path
 - Browsers with native HLS support play HLS directly. Otherwise, the plugin loads [hls.js light 1.7.5](https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs) on demand. If you use a Content Security Policy, allow `https://cdn.jsdelivr.net` in `script-src`.
 - Request fullscreen from a user gesture. Both `portrait` and `system` exit fullscreen initiated by the plugin. Use `Video360Orientation.isWebFullscreen` and `Video360Orientation.webFullscreenChanges` to keep controls in sync when the user presses Escape.
 
-Run the [example app](example/lib/main.dart) from the `example/` directory with `flutter run` on mobile or `flutter run -d chrome` on the web.
+## Troubleshooting
+
+| Symptom | What to check first |
+| --- | --- |
+| The player stays still after launch. | Tap Play. Playback starts manually by default. For automatic playback, set `autoPlay: true` when loading the source. |
+| There is sound but no visible video. | Give the view a width and height using `Expanded`, `SizedBox` or `AspectRatio`. Check whether the device can decode the video. |
+| A network video fails on the web. | Check the browser’s Network panel for failed requests. Verify the direct media URL and [web server settings](#web-setup). |
+| A bundled video cannot be found. | Match the spelling and capitalization in `AssetUri` and `pubspec.yaml`. Rebuild after adding assets. |
+| A downloaded file will not open. | Check that the download finished and the file still exists. A picker’s permission may have expired. See [local file access](#local-files-on-android-and-ios). |
+| Moving the phone has no effect. | Check `useSensor` and try a physical Android or iOS device with motion sensors. Dragging is available without sensors. |
+| The screen will not rotate. | Check the orientations allowed by the host app and the OS. To follow the app’s normal behavior, omit `setOrientation()`. |
+| A controller stops responding after navigation. | Use the controller from the newly created view. The previous one was disposed when its view was removed. |
 
 ## Full sample
 
-Run `flutter pub add material_ui`, then paste this self-contained example into `lib/main.dart`. It uses a single `Video360View` and a `ValueListenableBuilder` so only the time display rebuilds when playback progress changes.
+This example uses the same [optional UI dependency](#optional-ui-dependency) as the quick start and adds playback buttons, a progress display and orientation controls.
+
+Paste the code below into `lib/main.dart`. The `ValueListenableBuilder` rebuilds only the time display when progress changes.
+
+For a more complete interface with a timeline slider, see the [example app](example/lib/main.dart). Run it from the `example/` directory with `flutter run` or `flutter run -d chrome`.
 
 ```dart
 import 'package:material_ui/material_ui.dart';
