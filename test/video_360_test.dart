@@ -103,9 +103,13 @@ void main() {
   );
 
   test('asset keys follow Flutter encoding and reject invalid paths', () {
-    const asset = AssetUri('assets/blue 360.mp4');
-    expect(asset.location, 'flutter-asset:assets/blue%20360.mp4');
-    expect(asset, isNot(const WebUri('assets/blue 360.mp4')));
+    const asset = AssetUri('assets/blue_360.mp4');
+    expect(asset.location, 'flutter-asset:assets/blue_360.mp4');
+    expect(
+      const AssetUri('assets/test clip.mp4').location,
+      'flutter-asset:assets/test%20clip.mp4',
+    );
+    expect(asset, isNot(const WebUri('assets/blue_360.mp4')));
     for (final key in [
       '',
       '/movie.mp4',

@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_360/video_360.dart';
 
 // Six seconds of blue frames, generated with ffmpeg for the example only.
-const asset = 'assets/blue 360.mp4';
+const asset = 'assets/blue_360.mp4';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

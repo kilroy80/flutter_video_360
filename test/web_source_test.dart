@@ -50,14 +50,14 @@ void main() {
       }
       expect(controller.source, hosted);
       expect(player.urls, [hosted.value]);
-      const asset = AssetUri('assets/blue 360.mp4');
+      const asset = AssetUri('assets/blue_360.mp4');
       await controller.load(source: asset);
-      expect(player.urls.last, 'assets/assets/blue%2520360.mp4');
+      expect(player.urls.last, 'assets/assets/blue_360.mp4');
       expect(
         Uri.parse('https://example.org/demo/')
             .resolve(player.urls.last)
             .toString(),
-        'https://example.org/demo/assets/assets/blue%2520360.mp4',
+        'https://example.org/demo/assets/assets/blue_360.mp4',
       );
       await controller.load(source: null);
       expect(player.urls.last, isEmpty);

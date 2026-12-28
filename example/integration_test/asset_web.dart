@@ -7,7 +7,7 @@ void main() {
   runApp(
     MaterialApp(
       home: Video360View(
-        source: const AssetUri('assets/blue 360.mp4'),
+        source: const AssetUri('assets/blue_360.mp4'),
         autoPlay: true,
         onVideo360ViewCreated: (_) {},
         onPlayInfo: (info) {
