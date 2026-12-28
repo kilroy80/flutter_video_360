@@ -58,8 +58,24 @@ class VRActivity : Activity(), Player.Listener {
         initializePlayer()
     }
 
+    private var resumePlayback = true
+
+    override fun onResume() {
+        super.onResume()
+        vrPlayer.onResume()
+        if (player?.playbackState == Player.STATE_IDLE) player?.prepare()
+        if (resumePlayback) player?.play()
+    }
+
+    override fun onPause() {
+        resumePlayback = player?.playWhenReady == true && player?.playbackState != Player.STATE_ENDED
+        player?.pause()
+        vrPlayer.onPause()
+        super.onPause()
+    }
+
     override fun onStop() {
-        releasePlayer()
+        player?.stop()
         super.onStop()
     }
 
@@ -104,9 +120,7 @@ class VRActivity : Activity(), Player.Listener {
         player = current
         current.addListener(this)
         vrPlayer.player = current
-        vrPlayer.onResume()
         current.setMediaSource(source)
-        current.playWhenReady = true
         current.prepare()
     }
 

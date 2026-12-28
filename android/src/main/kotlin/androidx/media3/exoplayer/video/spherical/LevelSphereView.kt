@@ -45,13 +45,25 @@ internal class LevelSphereView(context: Context) : GLSurfaceView(context),
         setRenderer(this)
     }
 
+    private var active = true
+
+    fun setActive(value: Boolean) {
+        active = value
+        if (active && player != null) {
+            onResume()
+            if (isAttachedToWindow) startTracking()
+        } else {
+            stopTracking()
+            onPause()
+        }
+    }
+
     fun bind(value: ExoPlayer) {
         player = value
         value.setVideoFrameMetadataListener(scene)
         value.setCameraMotionListener(scene)
         value.setVideoSurface(output)
-        onResume()
-        if (isAttachedToWindow) startTracking()
+        setActive(active)
     }
 
     fun unbind() {
@@ -72,7 +84,7 @@ internal class LevelSphereView(context: Context) : GLSurfaceView(context),
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (player != null) startTracking()
+        if (active && player != null) startTracking()
     }
 
     override fun onDetachedFromWindow() {

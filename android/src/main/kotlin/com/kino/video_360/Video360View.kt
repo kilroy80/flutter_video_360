@@ -5,7 +5,9 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Bundle
-import android.util.Log
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -19,7 +21,15 @@ class Video360View(context: Context,
                    id: Int)
     : PlatformView, VideoHost {
 
-    private val tag: String = Video360View::class.java.simpleName
+    private val observer = LifecycleEventObserver { _, event ->
+        when (event) {
+            Lifecycle.Event.ON_RESUME -> videoView.setActive(true)
+            Lifecycle.Event.ON_PAUSE -> videoView.setActive(false)
+            Lifecycle.Event.ON_STOP -> videoView.suspendDecoding()
+            Lifecycle.Event.ON_DESTROY -> dispose()
+            else -> Unit
+        }
+    }
 
     private val suffix = id.toString()
     private val handler = Handler(Looper.getMainLooper())
@@ -79,47 +89,36 @@ class Video360View(context: Context,
     override fun pan(start: Boolean, x: Double, y: Double) = Unit
 
     private fun setupLifeCycle() {
+        val lifecycle = (hostActivity as? LifecycleOwner)?.lifecycle
+        if (lifecycle != null) {
+            videoView.setActive(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+            lifecycle.addObserver(observer)
+            return
+        }
         val callbacks = object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-                Log.d(tag, "onActivityCreated")
-            }
-
-            override fun onActivityStarted(activity: Activity) {
-                if (activity !== hostActivity) return
-                Log.d(tag, "onActivityStarted")
-                onStart()
-            }
-
-            override fun onActivityResumed(activity: Activity) = Unit
-
-            override fun onActivityPaused(activity: Activity) = Unit
-
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) = Unit
             override fun onActivityStopped(activity: Activity) {
-                if (activity !== hostActivity) return
-                Log.d(tag, "onActivityStopped")
-                onStop()
+                if (activity === hostActivity) videoView.suspendDecoding()
+            }
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+            override fun onActivityResumed(activity: Activity) {
+                if (activity === hostActivity) videoView.setActive(true)
             }
 
-            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {
+            override fun onActivityPaused(activity: Activity) {
+                if (activity === hostActivity) videoView.setActive(false)
             }
 
             override fun onActivityDestroyed(activity: Activity) {
                 if (activity !== hostActivity) return
-                Log.d(tag, "onActivityDestroyed")
                 this@Video360View.dispose()
             }
         }
 
         activityLifecycleCallbacks = callbacks
         application.registerActivityLifecycleCallbacks(callbacks)
-    }
-
-    private fun onStart() {
-        videoView.onStart()
-    }
-
-    private fun onStop() {
-        videoView.onStop()
     }
 
     override fun getView(): View {
@@ -130,6 +129,7 @@ class Video360View(context: Context,
         if (isDisposed) return
         isDisposed = true
 
+        (hostActivity as? LifecycleOwner)?.lifecycle?.removeObserver(observer)
         activityLifecycleCallbacks?.let(application::unregisterActivityLifecycleCallbacks)
         activityLifecycleCallbacks = null
         videoView.onChange = null

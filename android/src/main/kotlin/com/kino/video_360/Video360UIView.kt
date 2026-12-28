@@ -27,15 +27,18 @@ class Video360UIView : FrameLayout, Player.Listener {
 
     var onChange: (() -> Unit)? = null
 
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED) playback.onEnded()
+    }
+
     override fun onEvents(player: Player, events: Player.Events) {
         onChange?.invoke()
     }
 
     private lateinit var vrPlayer: LevelSphereView
     private var player: ExoPlayer? = null
-    private var videoUrl = ""
+    private val playback = PlaybackIntent()
     private var isAutoPlay = false
-    private var loop = false
 
     private lateinit var bandwidthMeter: DefaultBandwidthMeter
 
@@ -95,14 +98,10 @@ class Video360UIView : FrameLayout, Player.Listener {
         }
     }
 
-    fun setupData(url: String, autoPlay: Boolean, repeat: Boolean) {
-        videoUrl = url
-        isAutoPlay = autoPlay
-        loop = repeat
-    }
-
     fun initializePlayer(url: String, autoPlay: Boolean, repeat: Boolean) {
-        setupData(url, autoPlay, repeat)
+        playback.ended = false
+        isAutoPlay = autoPlay
+        playback.requested = autoPlay
         val source = if (url.isBlank()) null else
             buildMediaSource(url, buildDataSourceFactory(context, ""))
         if (source == null) {
@@ -116,14 +115,13 @@ class Video360UIView : FrameLayout, Player.Listener {
             it.addListener(this)
             vrPlayer.bind(it)
         }
-        current.playWhenReady = autoPlay
+        current.playWhenReady = playback.shouldPlay
         setLoop(repeat)
         current.setMediaSource(source)
-        current.prepare()
+        if (playback.active) current.prepare()
     }
 
     fun setLoop(enabled: Boolean) {
-        loop = enabled
         player?.repeatMode = if (enabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
 
@@ -140,28 +138,42 @@ class Video360UIView : FrameLayout, Player.Listener {
         onChange?.invoke()
     }
 
-    fun onStart() {
-        if (player == null && videoUrl.isNotBlank()) {
-            initializePlayer(videoUrl, isAutoPlay, loop)
-        }
+    fun setActive(active: Boolean) {
+        if (playback.active == active) return
+        playback.active = active
+        if (!active) player?.pause()
+        vrPlayer.setActive(active)
+        if (active && player?.playbackState == Player.STATE_IDLE) player?.prepare()
+        if (playback.shouldPlay) player?.play()
     }
 
-    fun onStop() = releasePlayer()
+    // Stop frees the decoder and buffered media while retaining the item and position.
+    fun suspendDecoding() {
+        setActive(false)
+        player?.stop()
+    }
 
     fun dispose() = releasePlayer()
 
     fun play() {
         val current = player ?: return
-        if (current.playbackState == Player.STATE_ENDED) current.seekTo(0L)
-        current.play()
+        if (playback.ended || current.playbackState == Player.STATE_ENDED) {
+            playback.ended = false
+            current.seekTo(0L)
+        }
+        playback.requested = true
+        if (playback.shouldPlay) current.play()
     }
 
     fun stop() {
+        playback.requested = false
         player?.pause()
     }
 
     fun reset() {
-        player?.playWhenReady = isAutoPlay
+        playback.ended = false
+        playback.requested = isAutoPlay
+        player?.playWhenReady = playback.shouldPlay
         player?.seekTo(0L)
     }
 
@@ -170,6 +182,7 @@ class Video360UIView : FrameLayout, Player.Listener {
     }
 
     fun jumpTo(millisecond: Double) {
+        playback.ended = false
         val duration = getDuration()
         val target = millisecond.toLong().coerceAtLeast(0L)
         player?.seekTo(if (duration > 0) target.coerceAtMost(duration) else target)

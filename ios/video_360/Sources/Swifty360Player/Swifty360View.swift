@@ -101,9 +101,9 @@ open class Swifty360View: UIView {
         sceneView.delegate = self
         addSubview(sceneView)
 
-        NotificationCenter.default.addObserver(self, selector: #selector(suspendRendering),
+        NotificationCenter.default.addObserver(self, selector: #selector(resignActive),
             name: UIApplication.willResignActiveNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(updateRendering),
+        NotificationCenter.default.addObserver(self, selector: #selector(becomeActive),
             name: UIApplication.didBecomeActiveNotification, object: nil)
 
         cameraController.layoutScene(in: self)
@@ -124,17 +124,32 @@ open class Swifty360View: UIView {
     private var renderingRequested = false
     private let pendingFrame = DispatchSemaphore(value: 1)
 
-    @objc private func suspendRendering() {
+    private var active = UIApplication.shared.applicationState == .active
+
+    @objc private func resignActive() {
+        active = false
+        suspendRendering()
+    }
+
+    @objc private func becomeActive() {
+        active = true
+        updateRendering()
+    }
+
+    private func suspendRendering() {
+        playerScene?.pause()
         sceneView?.isPlaying = false
         stopMotionUpdates()
     }
 
-    @objc private func updateRendering() {
-        guard renderingRequested, !bounds.isEmpty, window != nil, UIApplication.shared.applicationState == .active else {
+    private func updateRendering(forcePlay: Bool = false) {
+        guard renderingRequested, !bounds.isEmpty, window != nil, active else {
             suspendRendering()
             return
         }
+        guard forcePlay || sceneView?.isPlaying == false else { return }
         sceneView?.isPlaying = true
+        playerScene?.play()
         cameraController?.startMotionUpdates()
     }
 
@@ -145,12 +160,12 @@ open class Swifty360View: UIView {
     open func tearDown() {
         renderingRequested = false
         NotificationCenter.default.removeObserver(self)
-        stopMotionUpdates()
-        sceneView?.isPlaying = false
+        suspendRendering()
+        sceneView?.scene = nil
         sceneView?.delegate = nil
         cameraController?.compassAngleUpdateBlock = nil
         cameraController?.delegate = nil
-        playerScene?.pause()
+        playerScene = nil
     }
 
     open func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
@@ -161,14 +176,12 @@ open class Swifty360View: UIView {
 
     open func play() {
         renderingRequested = true
-        updateRendering()
-        playerScene.play()
+        updateRendering(forcePlay: true)
     }
 
     open func pause() {
         renderingRequested = false
         suspendRendering()
-        playerScene.pause()
     }
 
     open func reorientVerticalCameraAngleToHorizon(animated: Bool) {
