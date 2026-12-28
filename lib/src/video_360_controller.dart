@@ -17,8 +17,10 @@ class Video360Controller {
     this.height,
     this.autoPlay = false,
     this._loop = false,
+    this._useSensor = true,
     this._onPlayInfo,
   }) {
+    if (!_useSensor) unawaited(_platform.setUseSensor(id, false));
     init(url ?? '', width ?? 0.0, height ?? 0.0, _loop, autoPlay: autoPlay);
   }
 
@@ -36,6 +38,18 @@ class Video360Controller {
 
   /// Initial automatic playback preference.
   final bool autoPlay;
+
+  bool _useSensor;
+
+  /// Whether device motion is requested in addition to touch.
+  bool get useSensor => _useSensor;
+
+  /// Toggle device motion for this view without reloading the video.
+  Future<void> setUseSensor(bool enabled) async {
+    if (_disposed) return;
+    await _platform.setUseSensor(id, enabled);
+    _useSensor = enabled;
+  }
 
   bool _loop;
 

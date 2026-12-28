@@ -40,6 +40,9 @@ abstract class Video360Platform extends PlatformInterface {
   Future<void> setLoop(int viewId, bool enabled) =>
       throw UnimplementedError('setLoop() has not been implemented.');
 
+  /// Platforms without device motion keep touch controls enabled.
+  Future<void> setUseSensor(int viewId, bool enabled) async {}
+
   Future<void> dispose(int viewId) async {
     throw UnimplementedError('dispose() has not been implemented.');
   }

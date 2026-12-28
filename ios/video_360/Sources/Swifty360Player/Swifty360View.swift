@@ -121,6 +121,16 @@ open class Swifty360View: UIView {
         updateRendering()
     }
 
+    public var useSensor = true {
+        didSet {
+            if !useSensor {
+                stopMotionUpdates()
+            } else if active && renderingRequested && sceneView?.isPlaying == true {
+                cameraController?.startMotionUpdates()
+            }
+        }
+    }
+
     private var renderingRequested = false
     private let pendingFrame = DispatchSemaphore(value: 1)
 
@@ -150,7 +160,7 @@ open class Swifty360View: UIView {
         guard forcePlay || sceneView?.isPlaying == false else { return }
         sceneView?.isPlaying = true
         playerScene?.play()
-        cameraController?.startMotionUpdates()
+        if useSensor { cameraController?.startMotionUpdates() }
     }
 
     open func stopMotionUpdates() {
@@ -209,7 +219,7 @@ extension Swifty360View: SCNSceneRendererDelegate {
         guard pendingFrame.wait(timeout: .now()) == .success else { return }
         DispatchQueue.main.async { [weak self, pendingFrame] in
             defer { pendingFrame.signal() }
-            guard self?.sceneView?.isPlaying == true else { return }
+            guard self?.useSensor == true, self?.sceneView?.isPlaying == true else { return }
             self?.cameraController?.updateCameraAngleForCurrentDeviceMotion()
         }
     }

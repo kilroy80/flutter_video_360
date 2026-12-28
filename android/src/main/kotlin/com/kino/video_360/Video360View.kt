@@ -80,6 +80,7 @@ class Video360View(context: Context,
         videoView.getCurrentPosition(), videoView.getDuration(), videoView.getPlaying()
     )
 
+    override fun setUseSensor(enabled: Boolean) = videoView.setUseSensor(enabled)
     override fun setLoop(enabled: Boolean) = videoView.setLoop(enabled)
     override fun play() = videoView.play()
     override fun stop() = videoView.stop()

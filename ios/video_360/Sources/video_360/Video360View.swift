@@ -16,6 +16,7 @@ final class Video360View: UIView, VideoHost {
     private var timeObserver: Any?
     private var observations: [NSKeyValueObservation] = []
     private var disposed = false
+    private var useSensor = true
     private var loop = false
     private var reachedEnd = false
 
@@ -41,6 +42,7 @@ final class Video360View: UIView, VideoHost {
         // Starting at the Dart size here would add that size twice on first layout.
         let motion = Swifty360MotionManager.shared
         let scene = Swifty360View(withFrame: bounds, player: player, motionManager: motion)
+        scene.useSensor = useSensor
         scene.setup(player: player, motionManager: motion)
         scene.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         player.automaticallyWaitsToMinimizeStalling = true
@@ -108,6 +110,11 @@ final class Video360View: UIView, VideoHost {
         return Playback(position: milliseconds(player?.currentTime()),
                         duration: milliseconds(player?.currentItem?.duration),
                         playing: player?.timeControlStatus == .playing)
+    }
+
+    func setUseSensor(enabled: Bool) {
+        useSensor = enabled
+        scene?.useSensor = enabled
     }
 
     func setLoop(enabled: Bool) { loop = enabled }

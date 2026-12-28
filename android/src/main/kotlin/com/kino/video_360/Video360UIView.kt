@@ -121,6 +121,8 @@ class Video360UIView : FrameLayout, Player.Listener {
         if (playback.active) current.prepare()
     }
 
+    fun setUseSensor(enabled: Boolean) = vrPlayer.setUseSensor(enabled)
+
     fun setLoop(enabled: Boolean) {
         player?.repeatMode = if (enabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }

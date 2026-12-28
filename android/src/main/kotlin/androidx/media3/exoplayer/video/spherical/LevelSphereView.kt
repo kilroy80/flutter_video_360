@@ -73,7 +73,16 @@ internal class LevelSphereView(context: Context) : GLSurfaceView(context),
         onPause()
     }
 
+    private var useSensor = true
+
+    fun setUseSensor(enabled: Boolean) {
+        if (useSensor == enabled) return
+        useSensor = enabled
+        if (enabled) startTracking() else stopTracking()
+    }
+
     private fun startTracking() {
+        if (!useSensor || !active || player == null || !isAttachedToWindow) return
         rotation?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
     }
 
@@ -130,6 +139,7 @@ internal class LevelSphereView(context: Context) : GLSurfaceView(context),
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     override fun onSensorChanged(event: SensorEvent) {
+        if (!useSensor || !active || player == null || !isAttachedToWindow) return
         SensorManager.getRotationMatrixFromVector(attitude, event.values)
         // The rear-facing axis is unchanged by device roll or a UI rotation.
         // Integrate only heading and elevation deltas so drags remain additive.

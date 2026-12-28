@@ -21,6 +21,7 @@ class Video360View extends StatefulWidget {
     this.url,
     this.autoPlay = false,
     this.loop = false,
+    this.useSensor = true,
     this.useAndroidViewSurface = true,
     this.onPlayInfo,
   });
@@ -36,6 +37,9 @@ class Video360View extends StatefulWidget {
 
   /// Repeat the video when it ends. Changes preserve the playback position.
   final bool loop;
+
+  /// Enable device motion alongside touch on Android and iOS.
+  final bool useSensor;
 
   /// Whether to use `AndroidViewSurface` for hybrid composition on Android.
   final bool? useAndroidViewSurface;
@@ -61,6 +65,9 @@ class _Video360ViewState extends State<Video360View> {
   void didUpdateWidget(Video360View oldWidget) {
     super.didUpdateWidget(oldWidget);
     controller?.updateCallback(widget.onPlayInfo);
+    if (widget.useSensor != oldWidget.useSensor) {
+      controller?.setUseSensor(widget.useSensor);
+    }
     if (widget.url != oldWidget.url) {
       final size = _viewportSize;
       controller?.init(
@@ -134,6 +141,7 @@ class _Video360ViewState extends State<Video360View> {
       width: size.width,
       height: size.height,
       loop: widget.loop,
+      useSensor: widget.useSensor,
       autoPlay: widget.autoPlay,
       onPlayInfo: widget.onPlayInfo,
     );

@@ -34,6 +34,10 @@ class FakePlatform extends Video360Platform {
   Future<void> stop(int viewId) async => calls.add('stop');
 
   @override
+  Future<void> setUseSensor(int viewId, bool enabled) async =>
+      calls.add('sensor $viewId $enabled');
+
+  @override
   Future<void> setLoop(int viewId, bool enabled) async =>
       calls.add('loop $enabled');
 
@@ -56,6 +60,24 @@ void main() {
   tearDown(() async {
     Video360Platform.instance = original;
     await fake.events.close();
+  });
+
+  test('sensor settings are independent and survive source changes', () async {
+    final first = Video360Controller(id: 1, useSensor: false);
+    final second = Video360Controller(id: 2);
+    fake.ready.complete();
+    expect(first.useSensor, isFalse);
+    expect(second.useSensor, isTrue);
+    await second.setUseSensor(false);
+    await first.setUseSensor(true);
+    expect(fake.loads.length, 2);
+    await second.init('next', 10, 20, false);
+    expect(first.useSensor, isTrue);
+    expect(second.useSensor, isFalse);
+    await second.dispose();
+    await second.setUseSensor(true);
+    expect(fake.calls, ['sensor 1 false', 'sensor 2 false', 'sensor 1 true']);
+    await first.dispose();
   });
 
   test('defaults to manual playback and plays once', () async {

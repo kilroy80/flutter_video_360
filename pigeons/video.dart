@@ -19,6 +19,7 @@ class Playback {
 abstract class VideoHost {
   void initialize(String url, double width, double height, bool repeatVideo);
   void setLoop(bool enabled);
+  void setUseSensor(bool enabled);
   void dispose();
   void play();
   void stop();

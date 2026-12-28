@@ -34,6 +34,10 @@ class PigeonVideo360 extends Video360Platform {
       _host(viewId).setLoop(enabled);
 
   @override
+  Future<void> setUseSensor(int viewId, bool enabled) =>
+      _host(viewId).setUseSensor(enabled);
+
+  @override
   Future<void> dispose(int viewId) async {
     try {
       await _host(viewId).dispose();
