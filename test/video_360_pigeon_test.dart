@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:video_360/src/video.g.dart';
+import 'package:video_360/video_360.dart';
 import 'package:video_360/video_360_platform_interface.dart';
 
 void main() {
@@ -8,6 +9,35 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const prefix = 'dev.flutter.pigeon.video_360';
+
+  test('native playback encodes local paths exactly once', () async {
+    const channel = BasicMessageChannel<Object?>(
+      '$prefix.VideoHost.initialize.7',
+      VideoHost.pigeonChannelCodec,
+    );
+    final sources = <String>[];
+    messenger.setMockDecodedMessageHandler<Object?>(channel, (message) async {
+      sources.add((message! as List<Object?>).first! as String);
+      return [null];
+    });
+    const path = '/tmp/서울 360 #1?100%2F.mp4';
+    const uris = [
+      'file:///tmp/hello%20world.mp4',
+      'content://media/external/video/media/42',
+      'https://example.org/video.mp4?token=A%2FB',
+      '',
+    ];
+    final controller = Video360Controller(id: 7, source: const FileUri(path));
+    await controller.load(source: FileUri(uris[0]));
+    await controller.load(source: FileUri(uris[1]));
+    await controller.load(source: WebUri(uris[2]));
+    await controller.load(source: null);
+    await controller.dispose();
+    final file = Uri.parse(sources.first);
+    expect(file.scheme, 'file');
+    expect(file.toFilePath(windows: false), path);
+    expect(sources.skip(1), uris);
+  });
 
   test('Pigeon commands use the view suffix and typed snapshot', () async {
     const channel = BasicMessageChannel<Object?>(

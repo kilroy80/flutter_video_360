@@ -53,7 +53,9 @@ class _MyAppState extends State<MyApp> {
             fit: StackFit.expand,
             children: [
               Video360View(
-                url: 'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+                source: const WebUri(
+                  'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+                ),
                 autoPlay: true,
                 loop: loop,
                 onVideo360ViewCreated: (value) {

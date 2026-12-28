@@ -21,10 +21,12 @@ class FakePlatform extends Video360Platform {
     double height,
     bool loop,
   ) {
+    sources.add(url);
     loads.add(loop);
     return ready.future;
   }
 
+  final sources = <String>[];
   final loads = <bool>[];
 
   @override
@@ -80,8 +82,76 @@ void main() {
     await first.dispose();
   });
 
+  test(
+    'rebuilding with equivalent sources preserves source identity by value',
+    () {
+      Video360View view(Video360Source source) =>
+          Video360View(source: source, onVideo360ViewCreated: (_) {});
+      const path = '/videos/360.mp4';
+      final first = view(FileUri(path));
+      final rebuilt = view(FileUri(path));
+      expect(first.source, rebuilt.source);
+      expect(first.source.hashCode, rebuilt.source.hashCode);
+      expect(first.source, isNot(view(const WebUri(path)).source));
+      expect(
+        first.source,
+        isNot(view(const FileUri('/videos/other.mp4')).source),
+      );
+      expect(const WebUri(path).location, path);
+      expect(const FileUri(path).location, 'file:///videos/360.mp4');
+    },
+  );
+
+  test('one source handles URL, file, content URI and clearing', () async {
+    fake.ready.complete();
+    final controller = Video360Controller(
+      id: 5,
+      source: const WebUri('https://example.org/a.mp4'),
+    );
+    await controller.load(
+      source: const FileUri('/tmp/file.mp4'),
+      loop: true,
+      useSensor: false,
+    );
+    expect(controller.source, const FileUri('/tmp/file.mp4'));
+    await controller.load(
+      source: const FileUri('content://media/42'),
+      autoPlay: true,
+    );
+    expect(controller.source, const FileUri('content://media/42'));
+    expect(controller.useSensor, isFalse);
+    expect(controller.loop, isTrue);
+    await controller.load(source: null, autoPlay: true);
+    expect(controller.source, isNull);
+    expect(fake.sources, [
+      'https://example.org/a.mp4',
+      'file:///tmp/file.mp4',
+      'content://media/42',
+      '',
+    ]);
+    expect(fake.calls, ['sensor 5 false', 'play']);
+    await controller.dispose();
+  });
+
+  test('loadFile replaces a stream and keeps view settings', () async {
+    final controller = Video360Controller(
+      id: 2,
+      source: const WebUri('https://example.org/a.mp4'),
+      loop: true,
+      useSensor: false,
+    );
+    fake.ready.complete();
+    await controller.loadFile('/tmp/서울 360.mp4', autoPlay: true);
+    expect(Uri.parse(fake.sources.last).toFilePath(), '/tmp/서울 360.mp4');
+    expect(fake.loads, [true, true]);
+    expect(fake.calls, ['sensor 2 false', 'play']);
+    await controller.dispose();
+    await controller.loadFile('/tmp/ignored.mp4');
+    expect(fake.sources.length, 2);
+  });
+
   test('defaults to manual playback and plays once', () async {
-    final controller = Video360Controller(id: 1, url: 'video');
+    final controller = Video360Controller(id: 1, source: const WebUri('video'));
     fake.ready.complete();
     await Future<void>.delayed(Duration.zero);
     expect(fake.loads, [false]);
@@ -94,7 +164,7 @@ void main() {
     () async {
       final controller = Video360Controller(
         id: 1,
-        url: 'video',
+        source: const WebUri('video'),
         autoPlay: true,
         loop: true,
       );
@@ -112,7 +182,11 @@ void main() {
   );
 
   test('stop while loading cancels pending autoPlay', () async {
-    final controller = Video360Controller(id: 1, url: 'video', autoPlay: true);
+    final controller = Video360Controller(
+      id: 1,
+      source: const WebUri('video'),
+      autoPlay: true,
+    );
     await controller.stop();
     fake.ready.complete();
     await Future<void>.delayed(Duration.zero);

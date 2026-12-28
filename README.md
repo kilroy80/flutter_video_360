@@ -63,7 +63,7 @@ Set `videoUrl` to your 360° video URL. This example starts playback as soon as 
 
 ```dart
 Video360View(
-  url: videoUrl,
+  source: WebUri(videoUrl),
   autoPlay: true,
   loop: true,
   onVideo360ViewCreated: (controller) => debugPrint('Player ready'),
@@ -72,6 +72,22 @@ Video360View(
   },
 )
 ```
+
+### Local MP4 playback on Android and iOS
+
+Pass the absolute path of a readable video stored on the device. For example, use the path returned by your file picker or the destination of a completed download. The plugin passes the file URI to the native player without reading the video into Dart memory.
+
+```dart
+Video360View(
+  source: FileUri(localFile.path),
+  autoPlay: true,
+  onVideo360ViewCreated: (controller) => videoController = controller,
+)
+```
+
+To switch files on the same view, call `await videoController.load(source: FileUri(nextFile.path), autoPlay: true)`. The repeat and sensor settings are preserved. Both APIs accept raw absolute paths and encoded `file://` URIs. Android also accepts `content://` URIs with read access. On iOS, use an accessible local file such as a video in the app's Documents directory.
+
+The app handles downloads and file access. Keep the file available during playback. To keep the video out of the installation package, omit it from Flutter assets and download or select it after installation.
 
 ### Web playback
 
@@ -86,9 +102,10 @@ Run `flutter run -d chrome` from `example/`. Use the same widget and controller 
 
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `url` | `String?` | No | `null` | Video URL. Changing it loads a new video. |
-| `autoPlay` | `bool` | No | `false` | Start playback when the initial or replacement URL loads. |
+| `source` | `Video360Source?` | No | `null` | Video URL or mobile file path/URI. Changing it loads the new video. |
+| `autoPlay` | `bool` | No | `false` | Start playback when the initial or replacement source loads. |
 | `loop` | `bool` | No | `false` | Replay at the end. Changing this setting preserves the current position. |
+| `useSensor` | `bool` | No | `true` | Enable device motion alongside touch on Android and iOS. |
 | `onVideo360ViewCreated` | `Video360ViewCreatedCallback` | Yes | — | Receives the `Video360Controller` when the player view is created. |
 | `onPlayInfo` | `Video360ControllerPlayInfo?` | No | `null` | Receives playback position, duration, and playing state. |
 | `useAndroidViewSurface` | `bool?` | No | `true` | Use `AndroidViewSurface` on Android. Ignored on iOS and web. |
@@ -121,6 +138,16 @@ sequenceDiagram
 `Video360View` disposes its controller when the view is removed. If the view is recreated, use the new controller passed to `onVideo360ViewCreated`.
 
 ### Playback controls
+
+On Android and iOS, touch and device motion are enabled by default. Set `useSensor: false` on `Video360View` for touch only. Call `await controller.setUseSensor(true)` to enable motion again or `await controller.setUseSensor(false)` to disable it. Each view keeps its own setting across video changes. Web always uses drag controls.
+
+`Video360View`, `Video360Controller`, and `controller.load()` share the named parameters `source`, `autoPlay`, `loop`, and `useSensor`. Wrap network URLs in `WebUri` and local paths or URIs in `FileUri`. Each load defaults to manual playback and keeps the current loop and sensor settings unless overridden.
+
+```dart
+await controller.load(source: WebUri(videoUrl), autoPlay: true, loop: true);
+await controller.load(source: FileUri(localFile.path), autoPlay: true, useSensor: false);
+await controller.load(source: null); // Clear the video.
+```
 
 All time values are in **milliseconds**. Use `jumpTo` for an absolute position and `seekTo` for an offset from the current position.
 
@@ -214,7 +241,7 @@ class _VideoPageState extends State<VideoPage> {
           children: [
             Expanded(
               child: Video360View(
-                url: 'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+                source: const WebUri('https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8'),
                 autoPlay: true,
                 loop: true,
                 onVideo360ViewCreated: (player) {

@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_360/src/video_360_controller.dart';
+import 'package:video_360/src/video_360_source.dart';
 import 'package:video_360/src/view/video_360_android_view.dart';
 import 'package:video_360/src/view/video_360_ios_view.dart';
 
@@ -18,21 +19,44 @@ class Video360View extends StatefulWidget {
   const Video360View({
     super.key,
     required this.onVideo360ViewCreated,
-    this.url,
+    Video360Source? source,
     this.autoPlay = false,
     this.loop = false,
     this.useSensor = true,
     this.useAndroidViewSurface = true,
     this.onPlayInfo,
-  });
+    @Deprecated('Use source instead.') String? url,
+    @Deprecated('Use source instead.') String? filePath,
+  }) : assert(
+         (source == null || (url == null && filePath == null)) &&
+             (url == null || filePath == null),
+         'Provide only one video source.',
+       ),
+       _source = source,
+       _legacyUrl = url,
+       _legacyFilePath = filePath;
 
   /// Called with a [Video360Controller] once the native view is ready.
   final Video360ViewCreatedCallback onVideo360ViewCreated;
 
-  /// URL of the 360-degree video to play.
-  final String? url;
+  final Video360Source? _source;
+  final String? _legacyUrl;
+  final String? _legacyFilePath;
 
-  /// Start playback when the initial URL or a replacement URL loads.
+  /// Use [WebUri] for network playback or [FileUri] for a device file.
+  Video360Source? get source {
+    if (_legacyUrl != null) return WebUri(_legacyUrl);
+    if (_legacyFilePath != null) return FileUri(_legacyFilePath);
+    return _source;
+  }
+
+  @Deprecated('Use source instead.')
+  String? get url => source is WebUri ? source?.value : null;
+
+  @Deprecated('Use source instead.')
+  String? get filePath => source is FileUri ? source?.value : null;
+
+  /// Start playback when the initial or replacement source loads.
   final bool autoPlay;
 
   /// Repeat the video when it ends. Changes preserve the playback position.
@@ -65,21 +89,21 @@ class _Video360ViewState extends State<Video360View> {
   void didUpdateWidget(Video360View oldWidget) {
     super.didUpdateWidget(oldWidget);
     controller?.updateCallback(widget.onPlayInfo);
-    if (widget.useSensor != oldWidget.useSensor) {
-      controller?.setUseSensor(widget.useSensor);
-    }
-    if (widget.url != oldWidget.url) {
+    final sensorChanged = widget.useSensor != oldWidget.useSensor;
+    if (widget.source != oldWidget.source) {
       final size = _viewportSize;
-      controller?.init(
-        widget.url ?? '',
-        size.width,
-        size.height,
-        widget.loop,
+      controller?.load(
+        source: widget.source,
         autoPlay: widget.autoPlay,
+        loop: widget.loop != oldWidget.loop ? widget.loop : null,
+        useSensor: sensorChanged ? widget.useSensor : null,
+        width: size.width,
+        height: size.height,
       );
-    } else if (widget.loop != oldWidget.loop) {
-      controller?.setLoop(widget.loop);
+      return;
     }
+    if (sensorChanged) controller?.setUseSensor(widget.useSensor);
+    if (widget.loop != oldWidget.loop) controller?.setLoop(widget.loop);
   }
 
   @override
@@ -137,13 +161,13 @@ class _Video360ViewState extends State<Video360View> {
 
     final createdController = Video360Controller(
       id: id,
-      url: widget.url,
-      width: size.width,
-      height: size.height,
+      source: widget.source,
+      autoPlay: widget.autoPlay,
       loop: widget.loop,
       useSensor: widget.useSensor,
-      autoPlay: widget.autoPlay,
       onPlayInfo: widget.onPlayInfo,
+      width: size.width,
+      height: size.height,
     );
 
     controller = createdController;

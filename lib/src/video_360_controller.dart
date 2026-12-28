@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:video_360/src/video_360_orientation.dart';
 import 'package:video_360/src/video_360_play_info.dart';
+import 'package:video_360/src/video_360_source.dart';
 import 'package:video_360/video_360_platform_interface.dart';
 
 /// Callback invoked when updated playback information is received.
@@ -12,23 +13,39 @@ class Video360Controller {
   /// Creates a controller bound to the native platform view with [id].
   Video360Controller({
     required this.id,
-    this.url,
+    Video360Source? source,
+    bool autoPlay = false,
+    bool loop = false,
+    bool useSensor = true,
+    this._onPlayInfo,
     this.width,
     this.height,
-    this.autoPlay = false,
-    this._loop = false,
-    this._useSensor = true,
-    this._onPlayInfo,
+    @Deprecated('Use source instead.') String? url,
   }) {
-    if (!_useSensor) unawaited(_platform.setUseSensor(id, false));
-    init(url ?? '', width ?? 0.0, height ?? 0.0, _loop, autoPlay: autoPlay);
+    if (source != null && url != null) {
+      throw ArgumentError('Provide only one video source.');
+    }
+    unawaited(
+      load(
+        source: source ?? (url == null ? null : WebUri(url)),
+        autoPlay: autoPlay,
+        loop: loop,
+        useSensor: useSensor,
+      ),
+    );
   }
 
   /// Platform view identifier.
   final int id;
 
-  /// Initial video URL passed to the player.
-  final String? url;
+  Video360Source? _source;
+  bool _autoPlay = false;
+
+  /// URL, file path or local URI supplied to the latest load.
+  Video360Source? get source => _source;
+
+  @Deprecated('Use source instead.')
+  String? get url => source?.value;
 
   /// Initial viewport width.
   final double? width;
@@ -36,10 +53,10 @@ class Video360Controller {
   /// Initial viewport height.
   final double? height;
 
-  /// Initial automatic playback preference.
-  final bool autoPlay;
+  /// Automatic playback preference for the latest load.
+  bool get autoPlay => _autoPlay;
 
-  bool _useSensor;
+  bool _useSensor = true;
 
   /// Whether device motion is requested in addition to touch.
   bool get useSensor => _useSensor;
@@ -47,11 +64,11 @@ class Video360Controller {
   /// Toggle device motion for this view without reloading the video.
   Future<void> setUseSensor(bool enabled) async {
     if (_disposed) return;
-    await _platform.setUseSensor(id, enabled);
     _useSensor = enabled;
+    await _platform.setUseSensor(id, enabled);
   }
 
-  bool _loop;
+  bool _loop = false;
 
   /// Whether playback repeats automatically when finished.
   bool get loop => _loop;
@@ -81,24 +98,59 @@ class Video360Controller {
     }
   }
 
-  /// Initializes or reloads the native player with the given video settings.
+  /// Load a URL or local file. Pass null to clear the video.
+  /// Unspecified loop and sensor options retain their current values.
+  Future<void> load({
+    required Video360Source? source,
+    bool autoPlay = false,
+    bool? loop,
+    bool? useSensor,
+    double? width,
+    double? height,
+  }) async {
+    if (_disposed) return;
+    _source = source;
+    _autoPlay = autoPlay;
+    _loop = loop ?? _loop;
+    final request = ++_playbackRequest;
+    await Future.wait([
+      if (useSensor != null && useSensor != _useSensor) setUseSensor(useSensor),
+      _platform.init(
+        id,
+        source?.location ?? '',
+        width ?? this.width ?? 0,
+        height ?? this.height ?? 0,
+        _loop,
+      ),
+    ]);
+    if (_disposed) return;
+    updateCallback(_onPlayInfo);
+    if (autoPlay &&
+        source != null &&
+        source.value.isNotEmpty &&
+        request == _playbackRequest) {
+      await play();
+    }
+  }
+
+  /// Compatibility wrapper for callers using positional arguments.
   Future<void> init(
     String url,
     double width,
     double height,
     bool loop, {
     bool autoPlay = false,
-  }) async {
-    if (_disposed) return;
-    final request = ++_playbackRequest;
-    _loop = loop;
-    await _platform.init(id, url, width, height, loop);
-    updateCallback(_onPlayInfo);
-    // A later load or manual playback command takes precedence.
-    if (autoPlay && url.isNotEmpty && request == _playbackRequest) {
-      await play();
-    }
-  }
+  }) => load(
+    source: WebUri(url),
+    width: width,
+    height: height,
+    loop: loop,
+    autoPlay: autoPlay,
+  );
+
+  /// Shorthand for loading a local file with the current view settings.
+  Future<void> loadFile(String path, {bool autoPlay = false}) =>
+      load(source: FileUri(path), autoPlay: autoPlay);
 
   /// Changes repeat mode without seeking or reloading the video.
   Future<void> setLoop(bool enabled) async {

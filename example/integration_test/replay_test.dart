@@ -26,7 +26,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Video360View(
-          url: 'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+          source: const WebUri(
+            'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+          ),
           autoPlay: true,
           loop: false,
           onVideo360ViewCreated: (value) => controller = value,
