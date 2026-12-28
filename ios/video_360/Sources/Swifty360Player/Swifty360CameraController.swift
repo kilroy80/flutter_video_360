@@ -237,12 +237,13 @@ open class Swifty360CameraController: NSObject, UIGestureRecognizerDelegate {
             return
         }
 
-        guard let motion = motionManager.deviceMotion else {
+        guard let motion = motionManager.deviceMotion,
+              let orientation = view.window?.videoOrientation, orientation != .unknown else {
             return
         }
         let result = Swifty360DeviceMotionCalculation(position: currentPosition,
                                                       rotationRate: motion.rotationRate,
-                                                      gravity: motion.gravity,
+                                                      orientation: orientation,
                                                       allowedPanningAxes: allowedDeviceMotionPanningAxes,
                                                       noiseThreshold: Double(Swifty360EulerAngleCalculationNoiseThresholdDefault))
         currentPosition = result.position

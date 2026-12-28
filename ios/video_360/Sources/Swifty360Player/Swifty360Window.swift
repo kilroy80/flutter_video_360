@@ -25,14 +25,13 @@
 import UIKit
 
 extension UIWindow {
-    static var orientation: UIInterfaceOrientation {
-        if #available(iOS 13.0, *) {
-            return UIApplication.shared.windows
-                .first?
-                .windowScene?
-                .interfaceOrientation ?? .portrait
-        } else {
-            return UIApplication.shared.statusBarOrientation
+    var videoOrientation: UIInterfaceOrientation {
+        if #available(iOS 16.0, *) {
+            return windowScene?.effectiveGeometry.interfaceOrientation ?? .unknown
         }
+        if #available(iOS 13.0, *) {
+            return windowScene?.interfaceOrientation ?? .unknown
+        }
+        return UIApplication.shared.statusBarOrientation
     }
 }

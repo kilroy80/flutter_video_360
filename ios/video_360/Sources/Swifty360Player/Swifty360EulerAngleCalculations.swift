@@ -86,16 +86,24 @@ func Swifty360UpdatedPositionAndAnglesForAllowedAxes(position: CGPoint,
 
 func Swifty360DeviceMotionCalculation(position: CGPoint,
                                       rotationRate: CMRotationRate,
-                                      gravity: CMAcceleration,
+                                      orientation: UIInterfaceOrientation,
                                       allowedPanningAxes: Swifty360PanningAxis,
                                       noiseThreshold: Double) -> Swifty360EulerAngleCalculationResult {
-    // Use physical up, independent of the app's locked interface orientation.
-    // Near a flat pose gravity has no reliable direction in the screen plane.
-    let length = hypot(gravity.x, gravity.y)
-    let upX = length > 0.05 ? -gravity.x / length : 0
-    let upY = length > 0.05 ? -gravity.y / length : 1
-    let yaw = upX * rotationRate.x + upY * rotationRate.y
-    let pitch = upY * rotationRate.x - upX * rotationRate.y
+    // Core Motion reports device axes. Rotate the rates, never the existing
+    // camera position, so changing the interface alone cannot move the view.
+    let yaw, pitch: Double
+    switch orientation {
+    case .landscapeRight:
+        (yaw, pitch) = (rotationRate.x, -rotationRate.y)
+    case .landscapeLeft:
+        (yaw, pitch) = (-rotationRate.x, rotationRate.y)
+    case .portraitUpsideDown:
+        (yaw, pitch) = (-rotationRate.y, -rotationRate.x)
+    case .portrait:
+        (yaw, pitch) = (rotationRate.y, rotationRate.x)
+    default:
+        (yaw, pitch) = (0, 0)
+    }
     let scale = Swifty360EulerAngleCalculationRotationRateDampingFactor
     var position = position
     if abs(yaw) >= noiseThreshold {

@@ -31,8 +31,7 @@ internal class LevelSphereView(context: Context) : GLSurfaceView(context),
     private var player: ExoPlayer? = null
     private var texture: SurfaceTexture? = null
     private var output: Surface? = null
-    private var lastYaw: Float? = null
-    private var lastPitch = 0f
+    private val motion = ScreenMotion()
     private var lastX = 0f
     private var lastY = 0f
     @Volatile private var yaw = 0f
@@ -88,7 +87,7 @@ internal class LevelSphereView(context: Context) : GLSurfaceView(context),
 
     private fun stopTracking() {
         sensors.unregisterListener(this)
-        lastYaw = null
+        motion.reset()
     }
 
     override fun onAttachedToWindow() {
@@ -141,22 +140,8 @@ internal class LevelSphereView(context: Context) : GLSurfaceView(context),
     override fun onSensorChanged(event: SensorEvent) {
         if (!useSensor || !active || player == null || !isAttachedToWindow) return
         SensorManager.getRotationMatrixFromVector(attitude, event.values)
-        // The rear-facing axis is unchanged by device roll or a UI rotation.
-        // Integrate only heading and elevation deltas so drags remain additive.
-        val east = -attitude[2]
-        val north = -attitude[5]
-        val horizontal = hypot(east, north)
-        if (horizontal < 0.02f) {
-            lastYaw = null
-            return
-        }
-        val heading = atan2(east, north) * DEGREES
-        val elevation = atan2(-attitude[8], horizontal) * DEGREES
-        lastYaw?.let {
-            move((heading - it + 540f) % 360f - 180f, lastPitch - elevation)
-        }
-        lastYaw = heading
-        lastPitch = elevation
+        motion.update(attitude, display?.rotation ?: return)
+        move(motion.dx, motion.dy)
     }
 
     private fun move(dx: Float, dy: Float) {
@@ -178,4 +163,47 @@ internal class LevelSphereView(context: Context) : GLSurfaceView(context),
     private companion object {
         const val DEGREES = 57.29578f
     }
+}
+
+// The rotation vector uses the device's natural axes even when the UI is
+// locked. Project the new viewing direction into the previous device frame,
+// then rotate only that change into screen coordinates. Ignore camera roll.
+internal class ScreenMotion {
+    private val previous = FloatArray(9)
+    private var lastRotation = -1
+    var dx = 0f
+        private set
+    var dy = 0f
+        private set
+
+    fun reset() {
+        lastRotation = -1
+    }
+
+    fun update(matrix: FloatArray, rotation: Int) {
+        if (rotation != lastRotation) {
+            // Rebase without changing the camera or any accumulated drag.
+            dx = 0f
+            dy = 0f
+            lastRotation = rotation
+        } else {
+            val forward = dot(matrix, 2)
+            val x = Math.toDegrees(atan2(-dot(matrix, 0), forward).toDouble()).toFloat()
+            val y = Math.toDegrees(atan2(dot(matrix, 1), forward).toDouble()).toFloat()
+            // move() uses right/down, unlike the sensor's right/up axes.
+            // At ROTATION_90 the device's right edge is the top of the UI.
+            when (rotation) {
+                Surface.ROTATION_90 -> { dx = y; dy = -x }
+                Surface.ROTATION_180 -> { dx = -x; dy = -y }
+                Surface.ROTATION_270 -> { dx = -y; dy = x }
+                else -> { dx = x; dy = y }
+            }
+        }
+        matrix.copyInto(previous)
+    }
+
+    private fun dot(matrix: FloatArray, axis: Int) =
+        previous[axis] * matrix[2] +
+            previous[axis + 3] * matrix[5] +
+            previous[axis + 6] * matrix[8]
 }

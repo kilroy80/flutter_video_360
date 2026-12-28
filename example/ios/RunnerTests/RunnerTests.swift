@@ -1,4 +1,6 @@
 import AVFoundation
+import CoreMotion
+import UIKit
 import SceneKit
 import XCTest
 
@@ -9,6 +11,25 @@ import XCTest
 #endif
 
 final class RunnerTests: XCTestCase {
+    func testMotionFollowsInterfaceWithoutRotatingExistingPosition() {
+        let start = CGPoint(x: 0.3, y: -0.2)
+        func check(_ orientation: UIInterfaceOrientation, _ yaw: CGFloat, _ pitch: CGFloat) {
+            let result = Swifty360DeviceMotionCalculation(
+                position: start,
+                rotationRate: CMRotationRate(x: 1, y: 2, z: 3),
+                orientation: orientation,
+                allowedPanningAxes: [.horizontal, .vertical],
+                noiseThreshold: 0)
+            XCTAssertEqual(result.position.x, start.x + yaw * 0.02, accuracy: 0.00001)
+            XCTAssertEqual(result.position.y, start.y + pitch * 0.02, accuracy: 0.00001)
+        }
+        check(.portrait, 2, 1)
+        check(.landscapeRight, 1, -2)
+        check(.landscapeLeft, -1, 2)
+        check(.portraitUpsideDown, -2, -1)
+        check(.unknown, 0, 0)
+    }
+
     @MainActor
     func testSceneFollowsViewportAndUpdatesVerticalFOV() throws {
         let player = AVPlayer()
