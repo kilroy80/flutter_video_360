@@ -29,10 +29,18 @@ final class Video360View: UIView, VideoHost {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    private func mediaURL(_ source: String) -> URL? {
+        let prefix = "flutter-asset:"
+        guard source.hasPrefix(prefix) else { return URL(string: source) }
+        let asset = String(source.dropFirst(prefix.count))
+        let key = FlutterDartProject.lookupKey(forAsset: asset)
+        return Bundle.main.url(forResource: key, withExtension: nil)
+    }
+
     func initialize(url: String, width: Double, height: Double, repeatVideo: Bool) {
         clearPlayer()
         loop = repeatVideo
-        guard !url.isEmpty, let url = URL(string: url) else {
+        guard !url.isEmpty, let url = mediaURL(url) else {
             publish()
             return
         }

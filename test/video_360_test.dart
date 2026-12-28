@@ -102,6 +102,20 @@ void main() {
     },
   );
 
+  test('asset keys follow Flutter encoding and reject invalid paths', () {
+    const asset = AssetUri('assets/blue 360.mp4');
+    expect(asset.location, 'flutter-asset:assets/blue%20360.mp4');
+    expect(asset, isNot(const WebUri('assets/blue 360.mp4')));
+    for (final key in [
+      '',
+      '/movie.mp4',
+      '../movie.mp4',
+      'https://example.org/a.mp4',
+    ]) {
+      expect(AssetUri(key).checkSupported, throwsArgumentError);
+    }
+  });
+
   test('one source handles URL, file, content URI and clearing', () async {
     fake.ready.complete();
     final controller = Video360Controller(

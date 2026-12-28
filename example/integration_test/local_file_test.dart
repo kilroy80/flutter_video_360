@@ -1,23 +1,28 @@
-import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_360/video_360.dart';
 
-import 'local_mp4_fixture.dart';
+// Six seconds of blue frames, generated with ffmpeg for the example only.
+const asset = 'assets/blue 360.mp4';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('plays a local MP4 from a raw path and encoded file URI', (
+  testWidgets('plays a bundled asset, raw path and encoded file URI', (
     tester,
   ) async {
     final dir = await Directory.systemTemp.createTemp('video360-');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/서울 360 #1 100%.mp4');
-    await file.writeAsBytes(base64Decode(localMp4), flush: true);
+    final data = await rootBundle.load(asset);
+    await file.writeAsBytes(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      flush: true,
+    );
     Video360Controller? controller;
 
     Future<void> verifyPlayback(String label) async {
@@ -43,13 +48,15 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Video360View(
-          source: FileUri(file.path),
+          source: const AssetUri(asset),
           useSensor: false,
           autoPlay: true,
           onVideo360ViewCreated: (value) => controller = value,
         ),
       ),
     );
+    await verifyPlayback('bundled asset');
+    await controller!.load(source: FileUri(file.path), autoPlay: true);
     await verifyPlayback('absolute path');
     await controller!.load(source: null);
     expect(await controller!.getDuration(), 0);

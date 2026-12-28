@@ -22,6 +22,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.exoplayer.video.spherical.LevelSphereView
 import com.kino.video_360.player.createPlayer
+import io.flutter.FlutterInjector
 
 class Video360UIView : FrameLayout, Player.Listener {
 
@@ -73,7 +74,13 @@ class Video360UIView : FrameLayout, Player.Listener {
     }
 
     private fun buildMediaSource(url: String, dataFactory: DataSource.Factory): MediaSource? {
-        val uri = Uri.parse(url)
+        val uri = if (url.startsWith("flutter-asset:")) {
+            val asset = url.removePrefix("flutter-asset:")
+            val key = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(asset)
+            Uri.Builder().scheme("asset").path("/$key").build()
+        } else {
+            Uri.parse(url)
+        }
         val mediaItem = MediaItem.fromUri(uri)
         when (Util.inferContentType(uri)) {
             C.CONTENT_TYPE_DASH -> {

@@ -1,14 +1,15 @@
 # video_360
 
-Play equirectangular 360° videos in Flutter. Drag to look around, or move your phone to change the viewing direction. Use `WebUri` for a video served over the network and `FileUri` for a video stored on a mobile device.
+Play equirectangular 360° videos in Flutter. Drag to look around, or move your phone to change the viewing direction. Use `WebUri` for network video, `AssetUri` for Flutter assets and `FileUri` for files on a mobile device.
 
-[Quick start](#quick-start) · [Local files](#local-files-on-android-and-ios) · [Controls](#playback-controls) · [Web setup](#web-setup) · [Full sample](#full-sample) · [Example app](example/lib/main.dart)
+[Quick start](#quick-start) · [Flutter assets](#flutter-assets) · [Local files](#local-files-on-android-and-ios) · [Controls](#playback-controls) · [Web setup](#web-setup) · [Full sample](#full-sample) · [Example app](example/lib/main.dart)
 
 ## Supported features
 
 | Feature | Android | iOS | Web |
 | --- | --- | --- | --- |
 | MP4 and HLS (`.m3u8`) via `WebUri` | Yes | Yes | Yes |
+| Bundled MP4 via `AssetUri` | Yes | Yes | Yes |
 | Local MP4 via `FileUri` | Yes | Yes | No |
 | Drag to look around | Touch | Touch | Touch or mouse |
 | Optional motion controls | Yes | Yes | No |
@@ -48,6 +49,27 @@ Widget buildPlayer(ValueChanged<Video360Controller> onReady) {
 
 Keep the controller passed to `onVideo360ViewCreated` to control that view. Each view has its own controller, playback position, loop setting and sensor preference.
 
+## Flutter assets
+
+Put the MP4 in your app and declare it under the existing `flutter` section of `pubspec.yaml`.
+
+```yaml
+flutter:
+  assets:
+    - assets/videos/tour.mp4
+```
+
+Rebuild the app. Use the same relative key in `Video360View(source: const AssetUri('assets/videos/tour.mp4'), ...)` or switch an existing player to the asset.
+
+```dart
+await controller.load(
+  source: const AssetUri('assets/videos/tour.mp4'),
+  autoPlay: true,
+);
+```
+
+Pass the key as written in `pubspec.yaml`, including any spaces. Flutter handles the asset directory on each platform. On mobile, bundled videos work offline and increase the installation size. For large videos, consider streaming or downloading them after installation. On the web, the browser requests the deployed asset from the server.
+
 ## Local files on Android and iOS
 
 **A file path tells the player where to look. It does not grant permission to read the file.** The simplest option is to download the MP4 into your app’s own storage and pass its absolute path to `FileUri`. This keeps the video out of your installation package and allows offline playback after the download finishes.
@@ -83,7 +105,7 @@ See [Android app-specific storage](https://developer.android.com/training/data-s
 | `Video360View` parameter | Default | Behavior |
 | --- | --- | --- |
 | `onVideo360ViewCreated` | Required | Receives the controller for this view. |
-| `source` | `null` | A `WebUri` or `FileUri`. Omit it to create an empty player. |
+| `source` | `null` | A `WebUri`, `AssetUri` or `FileUri`. Omit it to create an empty player. |
 | `autoPlay` | `false` | Start when a new source loads. Changing this alone leaves playback unchanged. |
 | `loop` | `false` | Repeat the video when it ends. |
 | `useSensor` | `true` | Combine touch and device motion on mobile. Set to `false` for touch only. |
@@ -134,7 +156,7 @@ Removing a `Video360View` disposes its controller. If you recreate the view, use
 
 ## Web setup
 
-Use **only `WebUri`** on the web. A path such as `WebUri('/videos/tour.mp4')` points to a file served by your website. Passing `FileUri` or a device-only `file:` or `content:` URL throws `UnsupportedError`.
+Use `AssetUri` for a declared Flutter asset or `WebUri` for a server URL. A path such as `WebUri('/videos/tour.mp4')` points to a file served by your website. Passing `FileUri` or a device-only `file:` or `content:` URL throws `UnsupportedError`.
 
 - Serve HTTPS video from HTTPS pages. For cross-origin media, configure CORS for the video, HLS playlists, segments and keys.
 - Browsers may block autoplay with audio. Provide a Play button that calls `controller.play()` from a user gesture.

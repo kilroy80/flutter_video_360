@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 
+import 'asset_location.dart'
+    if (dart.library.js_interop) 'web/asset_location.dart';
+
 /// A video location for a 360-degree player.
 sealed class Video360Source {
   const Video360Source(this.value);
@@ -15,12 +18,10 @@ sealed class Video360Source {
     if (!kIsWeb) return;
     if (this is FileUri ||
         RegExp(
-          r'^(file|content):',
+          r'^(file|content|asset|flutter-asset):',
           caseSensitive: false,
         ).hasMatch(value.trimLeft())) {
-      throw UnsupportedError(
-        'Web playback requires a WebUri served by a web server.',
-      );
+      throw UnsupportedError('Web playback requires a WebUri or AssetUri.');
     }
   }
 
@@ -51,4 +52,28 @@ final class FileUri extends Video360Source {
   String get location => value.startsWith('/')
       ? Uri.file(value, windows: false).toString()
       : value;
+}
+
+/// A Flutter asset key declared in pubspec.yaml.
+final class AssetUri extends Video360Source {
+  const AssetUri(super.value);
+
+  @override
+  // Use the same encoded key as Flutter's PlatformAssetBundle.
+  String get location => assetLocation(Uri(path: Uri.encodeFull(value)).path);
+
+  @override
+  void checkSupported() {
+    super.checkSupported();
+    if (Uri.tryParse(value)?.hasScheme == true ||
+        value
+            .split('/')
+            .any((part) => part.isEmpty || part == '.' || part == '..')) {
+      throw ArgumentError.value(
+        value,
+        'asset',
+        'Expected a relative Flutter asset key.',
+      );
+    }
+  }
 }
