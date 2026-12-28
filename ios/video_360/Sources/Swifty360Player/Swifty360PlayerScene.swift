@@ -38,6 +38,7 @@ open class Swifty360PlayerScene: SCNScene {
         return cameraNode
     }
     private var player: AVPlayer!
+    private var sizeObservation: NSKeyValueObservation?
 
     public init(withAVPlayer player: AVPlayer, view: SCNView) {
         super.init()
@@ -48,6 +49,16 @@ open class Swifty360PlayerScene: SCNScene {
         videoNode = getVideoNode(withPlayer: self.player, scene: scene)
         scene.addChild(videoNode)
         self.rootNode.addChildNode(getSphereNode(scene: scene))
+        sizeObservation = player.currentItem?.observe(\.presentationSize, options: [.initial, .new]) {
+            [weak self, weak scene] item, _ in
+            let size = item.presentationSize
+            guard size.width > 0, size.height > 0 else { return }
+            DispatchQueue.main.async {
+                scene?.size = size
+                self?.videoNode.size = size
+                self?.videoNode.position = CGPoint(x: size.width / 2, y: size.height / 2)
+            }
+        }
         view.scene = self
         view.pointOfView = cameraNode
     }
@@ -69,11 +80,7 @@ open class Swifty360PlayerScene: SCNScene {
     }
 
     internal func getScene() -> SKScene {
-        let assetTrack = player.currentItem?.asset.tracks(withMediaType: .video).first
-        let assetDimensions = assetTrack != nil ? __CGSizeApplyAffineTransform(assetTrack!.naturalSize, assetTrack!.preferredTransform) :
-            CGSize(width: 1280.0, height: 1280.0)
-        let scene = SKScene(size: CGSize(width: fabsf(assetDimensions.width.getFloat()).getCGFloat(),
-                                         height: fabsf(assetDimensions.height.getFloat()).getCGFloat()))
+        let scene = SKScene(size: CGSize(width: 1280, height: 720))
         scene.shouldRasterize = true
         scene.scaleMode = .aspectFit
         return scene

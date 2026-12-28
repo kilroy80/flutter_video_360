@@ -255,13 +255,30 @@ open class Swifty360CameraController: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
-    /**
-     Updates the yFov of the camera to provide the optimal viewing angle for a given view size. Portrait videos will use a wider angle than landscape videos.
+    // Leave room for intermediate textures up to twice the drawable size
+    // on Metal devices with an 8192-pixel texture limit.
+    static func renderScale(size: CGSize, displayScale: CGFloat) -> CGFloat {
+        let longestSide = max(size.width, size.height)
+        guard longestSide > 0 else { return displayScale }
+        return min(displayScale, 4096 / longestSide)
+    }
 
-     - Parameter viewSize: `Swifty360ViewController` view size
-     */
-    func updateCameraFOV(withViewSize viewSize: CGSize) {
-        pointOfView.camera?.fieldOfView = Swifty360OptimalYFovForViewSize(viewSize: viewSize)
+    func layoutScene(in container: UIView) {
+        let bounds = container.bounds
+        guard !bounds.isEmpty else {
+            view.frame = .zero
+            return
+        }
+        let displayScale = max(1, container.traitCollection.displayScale)
+        let scale = Self.renderScale(size: bounds.size, displayScale: displayScale)
+        // Reduce scale before growing the view, increase it only after shrinking.
+        if scale < view.contentScaleFactor { view.contentScaleFactor = scale }
+        view.frame = bounds
+        if scale > view.contentScaleFactor { view.contentScaleFactor = scale }
+
+        // Change the projection instead of oversizing and clipping the render target.
+        pointOfView.camera?.projectionDirection = .vertical
+        pointOfView.camera?.fieldOfView = Swifty360OptimalYFovForViewSize(viewSize: bounds.size)
     }
 
     /**

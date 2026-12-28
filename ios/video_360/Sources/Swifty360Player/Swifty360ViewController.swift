@@ -31,35 +31,6 @@ public protocol Swifty360ViewControllerDelegate: AnyObject {
     func userInitallyMovedCameraViaMethod(withViewController: Swifty360ViewController, method: Swifty360UserInteractionMethod)
 }
 
-@inline(__always) func Swifty360ViewControllerSceneFrameForContainingBounds(containingBounds: CGRect, underlyingSceneSize: CGSize) -> CGRect {
-    if underlyingSceneSize.equalTo(CGSize.zero) {
-        return containingBounds
-    }
-
-    let containingSize = containingBounds.size
-    let heightRatio = containingSize.height / underlyingSceneSize.height
-    let widthRatio = containingSize.width / underlyingSceneSize.width
-    var targetSize: CGSize!
-    if heightRatio > widthRatio {
-        targetSize = CGSize(width: underlyingSceneSize.width * heightRatio, height: underlyingSceneSize.height * heightRatio)
-    } else {
-        targetSize = CGSize(width: underlyingSceneSize.width * widthRatio, height: underlyingSceneSize.height * widthRatio)
-    }
-
-    var targetFrame = CGRect.zero
-    targetFrame.size = targetSize
-    targetFrame.origin.x = (containingBounds.size.width - targetSize.width) / 2.0
-    targetFrame.origin.y = (containingBounds.size.height - targetSize.height) / 2.0
-
-    return targetFrame
-}
-
-@inline(__always) func Swifty360ViewControllerSceneBoundsForScreenBounds(screenBounds: CGRect) -> CGRect {
-    let maxValue = max(screenBounds.size.width, screenBounds.size.height)
-    let minValue = min(screenBounds.size.width, screenBounds.size.height)
-    return CGRect(x: 0.0, y: 0.0, width: maxValue, height: minValue)
-}
-
 open class Swifty360ViewController: UIViewController, Swifty360CameraControllerDelegate {
 
     open weak var delegate: Swifty360ViewControllerDelegate?
@@ -88,7 +59,6 @@ open class Swifty360ViewController: UIViewController, Swifty360CameraControllerD
         }
     }
 
-    private var underlyingSceneSize: CGSize!
     private var sceneView: SCNView!
     private var playerScene: Swifty360PlayerScene!
     private var cameraController: Swifty360CameraController!
@@ -139,16 +109,12 @@ open class Swifty360ViewController: UIViewController, Swifty360CameraControllerD
         sceneView.isOpaque = true
         sceneView.delegate = self
         playerView.addSubview(sceneView)
-
-        sceneView.isPlaying = true
-
-        cameraController.updateCameraFOV(withViewSize: view.bounds.size)
     }
 
     override open func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        sceneView.frame = Swifty360ViewControllerSceneFrameForContainingBounds(containingBounds: view.bounds,
-                                                                               underlyingSceneSize: underlyingSceneSize)
+        cameraController.layoutScene(in: playerView)
+        sceneView.isPlaying = !playerView.bounds.isEmpty
     }
 
     override open func viewWillAppear(_ animated: Bool) {
@@ -159,18 +125,6 @@ open class Swifty360ViewController: UIViewController, Swifty360CameraControllerD
     open override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         cameraController.stopMotionUpdates()
-    }
-
-    open override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-        super.viewWillTransition(to: size, with: coordinator)
-        coordinator.animate(alongsideTransition: { context in
-            SCNTransaction.animationDuration = coordinator.transitionDuration
-            self.cameraController.updateCameraFOV(withViewSize: size)
-        }) { context in
-            if !context.isCancelled {
-                SCNTransaction.animationDuration = 0
-            }
-        }
     }
 
     open func play() {
@@ -185,22 +139,13 @@ open class Swifty360ViewController: UIViewController, Swifty360CameraControllerD
         cameraController.reorientVerticalCameraAngleToHorizon(animated: animated)
     }
 
-    internal func sceneBoundsForScreenBounds(screenBounds: CGRect) -> CGRect {
-        let maxValue = max(screenBounds.size.width, screenBounds.size.height)
-        let minValue = min(screenBounds.size.width, screenBounds.size.height)
-        return CGRect(x: 0.0, y: 0.0, width: maxValue, height: minValue)
-    }
-
     internal func setup(player: AVPlayer, motionManager: Swifty360MotionManagement?) {
         let playerLayer = AVPlayerLayer(player: player)
         playerLayer.videoGravity = .resizeAspectFill
         playerLayer.frame = playerView.layer.bounds
         playerView.layer.addSublayer(playerLayer)
 
-        let screenBounds = playerView.bounds
-        let initialSceneFrame = sceneBoundsForScreenBounds(screenBounds: screenBounds)
-        underlyingSceneSize = initialSceneFrame.size
-        sceneView = SCNView(frame: initialSceneFrame)
+        sceneView = SCNView(frame: .zero)
         playerScene = Swifty360PlayerScene(withAVPlayer: player, view: sceneView)
         self.motionManager = motionManager
         cameraController = Swifty360CameraController(withView: sceneView, motionManager: self.motionManager)

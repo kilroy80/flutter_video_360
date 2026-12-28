@@ -1,206 +1,216 @@
 # video_360
 
-Simple 360 video player plugin
-(Android, iOS support)
+Play 360° videos in Flutter on Android and iOS. Drag the video or move your device to look around.
 
-# Notice
+[Installation](#installation) · [Quick start](#how-to-use) · [Playback controls](#playback-controls) · [Sample code](#sample-code)
 
-The minimum-supported Flutter version has been updated to 3.24. If you are using an earlier version of Flutter, please refer to the previous version of the library.
+## Notice
 
-> Flutter Version <= 2.10.5 used this plugin version 0.0.6
+**Using an older Flutter SDK?** Choose the first release below that supports both your Flutter and Dart versions. Pin that version in `pubspec.yaml` if you need an older release.
+
+| video_360 | Minimum Flutter | Dart SDK |
+| --- | --- | --- |
+| **1.0.0** | 3.47.0 | `>=3.13.0 <4.0.0` |
+| 0.0.11 | 3.24.0 | `>=3.5.0 <4.0.0` |
+| 0.0.9 | 3.0.0 | `>=3.0.0 <4.0.0` |
+| 0.0.8 | 3.0.0 | `>=2.12.0 <3.0.0` |
+| 0.0.6 | 1.20.0 | `>=2.12.0 <3.0.0` |
+
+For example, use `video_360: 0.0.11` with Flutter 3.24 and Dart 3.5. For Flutter 2.10.5, use `video_360: 0.0.6`.
 
 ## Getting Started
 
-The Android uses the open source [AndroidX Media3](https://github.com/androidx/media)
+Add a `Video360View` to display the video. Use its `Video360Controller` to control playback and the optional `onPlayInfo` callback to update your UI.
 
-> AndroidX Media3 : 1.10.1
-
-The iOS uses the open source [Swifty360Player](https://github.com/abdullahselek/Swifty360Player)
-
-> Swifty360Player Version: 0.2.7
+| Platform | Native player | 360° rendering |
+| --- | --- | --- |
+| Android | [AndroidX Media3](https://github.com/androidx/media) ExoPlayer 1.11.2 | SphericalGLSurfaceView |
+| iOS | AVPlayer | SceneKit with a bundled version of [Swifty360Player](https://github.com/abdullahselek/Swifty360Player) based on 0.2.7 |
 
 ## Requirements
 
-- Flutter >=3.24.0
-- Dart >=3.5.0
+For `video_360` 1.0.0, use **Flutter 3.47.0 or later** with **Dart 3.13 or later in the 3.x series**.
+
+| Platform | Minimum app target |
+| --- | --- |
+| Android | Android 7.0 (API 24) |
+| iOS | iOS 15.0 |
 
 ## Installation
 
-Add pubspec.yaml dependencies.
+Add the plugin to your Flutter app.
 
-```dart
+```sh
+flutter pub add video_360
+```
+
+Alternatively, add the dependency to `pubspec.yaml` and run `flutter pub get`.
+
+```yaml
 dependencies:
   video_360: ^1.0.0
 ```
 
-Android Requirements
-
-> Minimum SDK Target : 19
-
-iOS Requirements
-
-> Minimum iOS Target : 12.0<br>
-> Swift Version : 5.x
-
 ## How to use
 
-importing the library:
+Import the plugin.
 
 ```dart
 import 'package:video_360/video_360.dart';
 ```
 
-Add Video360View:
+Set `videoUrl` to your 360° video URL. This example starts playback as soon as the controller is ready and loops the video. Omit `isRepeat` to play it once.
 
 ```dart
 Video360View(
-    onVideo360ViewCreated: _onVideo360ViewCreated,
-    url: YOUR_360_VIDEO_URL,    
-    isRepeat: true, // default : false
-    onPlayInfo: (Video360PlayInfo info) {
-        // Play info Callback
-    },
+  url: videoUrl,
+  isRepeat: true,
+  onVideo360ViewCreated: (controller) => controller.play(),
+  onPlayInfo: (info) {
+    debugPrint('${info.duration} / ${info.total} ms');
+  },
 )
 ```
 
-Video360Controller Method
+### Playback lifecycle
 
-> play() : video play<br>
-> stop() : video stop<br>
-> reset() : video reset<br>
-> jumpTo() : video jump, parameter is millisecond<br>
-> seekTo() : video seek, parameter is plus, minus millisecond
+```mermaid
+sequenceDiagram
+    participant App as Flutter app
+    participant View as Video360View
+    participant Player as Native player
+    App->>View: Build with a video URL
+    View->>Player: Initialize playback
+    View-->>App: onVideo360ViewCreated(controller)
+    App->>Player: controller.play()
+    opt onPlayInfo is set
+        Player-->>View: Playback state and position updates
+        View-->>App: onPlayInfo(info)
+    end
+    App->>View: Remove the view
+    View->>Player: Cancel updates and release resources
+```
 
-sample code:
+`Video360View` disposes its controller when the view is removed. If the view is recreated, use the new controller passed to `onVideo360ViewCreated`.
+
+### Playback controls
+
+All time values are in **milliseconds**. Use `jumpTo` for an absolute position and `seekTo` for an offset from the current position.
+
+| Controller method | Effect |
+| --- | --- |
+| `play()` | Start or resume playback. |
+| `stop()` | Pause at the current position. |
+| `reset()` | Return to the beginning. |
+| `jumpTo(80000)` | Jump to 1 minute and 20 seconds from the start. |
+| `seekTo(2000)` | Move forward 2 seconds. |
+| `seekTo(-2000)` | Move back 2 seconds. |
+
+**Playback after a reset or seek** depends on the platform.
+
+| Action | Android | iOS |
+| --- | --- | --- |
+| `reset()` | Pauses at the beginning | Plays from the beginning |
+| `jumpTo()` or `seekTo()` | Keeps the current play or pause state | Starts or resumes playback |
+
+### Playback information
+
+Use `onPlayInfo` for a progress indicator. For a one-time check, `await` the corresponding controller method.
+
+| `Video360PlayInfo` field | Controller method | Value |
+| --- | --- | --- |
+| `info.duration` | `getCurrentPosition()` | Current position in milliseconds |
+| `info.total` | `getDuration()` | Video length in milliseconds |
+| `info.isPlaying` | `isPlaying()` | Whether the video is playing |
+
+### Sample code
+
+The [example app](example/lib/main.dart) uses `material_ui` for its controls. Run `flutter pub add material_ui` to use the same widgets in your app.
+
+The sample below uses a `ValueListenableBuilder` so only the time display rebuilds when playback progress changes.
 
 ```dart
 import 'package:material_ui/material_ui.dart';
 import 'package:video_360/video_360.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(MaterialApp(home: MyApp()));
+  runApp(const MaterialApp(home: VideoPage()));
 }
 
-class MyApp extends StatefulWidget {
+class VideoPage extends StatefulWidget {
+  const VideoPage({super.key});
+
   @override
-  _MyAppState createState() => _MyAppState();
+  State<VideoPage> createState() => _VideoPageState();
 }
 
-class _MyAppState extends State<MyApp> {
-
+class _VideoPageState extends State<VideoPage> {
   Video360Controller? controller;
-
-  String durationText = '';
-  String totalText = '';
+  final progress = ValueNotifier<Video360PlayInfo?>(null);
 
   @override
-  void initState() {
-    super.initState();
+  void dispose() {
+    progress.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-
-    var statusBar = MediaQuery.of(context).padding.top;
-
-    var width = MediaQuery.of(context).size.width;
-    var height = MediaQuery.of(context).size.height;
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Video 360 Plugin example app'),
-      ),
-      body: Stack(
-        children: [
-          Center(
-            child: Container(
-              width: width,
-              height: height,
+      appBar: AppBar(title: const Text('360° Video')),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
               child: Video360View(
-                onVideo360ViewCreated: _onVideo360ViewCreated,
-                url: 'https://cdn.bitmovin.com/content/assets/playhouse-vr/m3u8s/105560.m3u8',
-                onPlayInfo: (Video360PlayInfo info) {
-                  setState(() {
-                    durationText = info.duration.toString();
-                    totalText = info.total.toString();
-                  });
+                url: 'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+                onVideo360ViewCreated: (player) {
+                  controller = player;
+                  player.play();
                 },
+                onPlayInfo: (info) => progress.value = info,
               ),
             ),
-          ),
-          Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.play();
-                    },
-                    color: Colors.grey[100],
-                    child: Text('Play'),
-                  ),
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.stop();
-                    },
-                    color: Colors.grey[100],
-                    child: Text('Stop'),
-                  ),
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.reset();
-                    },
-                    color: Colors.grey[100],
-                    child: Text('Reset'),
-                  ),
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.jumpTo(80000);
-                    },
-                    color: Colors.grey[100],
-                    child: Text('1:20'),
-                  ),
-                ],
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.seekTo(-2000);
-                    },
-                    color: Colors.grey[100],
-                    child: Text('<<'),
-                  ),
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.seekTo(2000);
-                    },
-                    color: Colors.grey[100],
-                    child: Text('>>'),
-                  ),
-                  Flexible(
-                    child: MaterialButton(
-                      onPressed: () {
-                      },
-                      color: Colors.grey[100],
-                      child: Text(durationText + ' / ' + totalText),
-                    ),
-                  ),
-                ],
-              )
-            ],
-          )
-        ],
+            ValueListenableBuilder<Video360PlayInfo?>(
+              valueListenable: progress,
+              builder: (context, info, child) {
+                final position = (info?.duration ?? 0) ~/ 1000;
+                final length = (info?.total ?? 0) ~/ 1000;
+                return Text('$position / $length s');
+              },
+            ),
+            Wrap(
+              children: [
+                TextButton(
+                  onPressed: () => controller?.play(),
+                  child: const Text('Play'),
+                ),
+                TextButton(
+                  onPressed: () => controller?.stop(),
+                  child: const Text('Pause'),
+                ),
+                TextButton(
+                  onPressed: () => controller?.reset(),
+                  child: const Text('Reset'),
+                ),
+                TextButton(
+                  onPressed: () => controller?.jumpTo(80000),
+                  child: const Text('Go to 1:20'),
+                ),
+                TextButton(
+                  onPressed: () => controller?.seekTo(-2000),
+                  child: const Text('-2 s'),
+                ),
+                TextButton(
+                  onPressed: () => controller?.seekTo(2000),
+                  child: const Text('+2 s'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
-  }
-
-  _onVideo360ViewCreated(Video360Controller? controller) {
-    this.controller = controller;
-    this.controller.play();
   }
 }
 ```

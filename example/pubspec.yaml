@@ -5,8 +5,8 @@ description: Demonstrates how to use the video_360 plugin.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
 environment:
-  sdk: '>=3.1.2 <4.0.0'
-  flutter: ^3.24.0
+  sdk: '^3.13.0'
+  flutter: '>=3.47.0'
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions

@@ -2,9 +2,7 @@ package com.kino.video_360
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.util.AttributeSet
-import android.util.Log
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.media3.common.C
@@ -25,10 +23,16 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.exoplayer.video.spherical.SphericalGLSurfaceView
 import androidx.media3.ui.PlayerView
+import com.kino.video_360.player.createPlayer
+import com.kino.video_360.player.releaseFrom
 
 class Video360UIView : FrameLayout, Player.Listener {
 
-    private val tag = Video360UIView::class.java.simpleName
+    var onChange: (() -> Unit)? = null
+
+    override fun onEvents(player: Player, events: Player.Events) {
+        onChange?.invoke()
+    }
 
     private lateinit var vrPlayer: PlayerView
     private var player: ExoPlayer? = null
@@ -112,121 +116,65 @@ class Video360UIView : FrameLayout, Player.Listener {
     }
 
     fun initializePlayer(url: String, autoPlay: Boolean, repeat: Boolean) {
-        releasePlayer()
-
-        player = ExoPlayer.Builder(context).build()
-
-        videoUrl = url
-        isAutoPlay = autoPlay
-        isRepeat = repeat
-
-        val mediaSource = buildMediaSource(videoUrl, buildDataSourceFactory(context, ""))
-        mediaSource?.let {
-            player?.setMediaSource(it)
-            player?.prepare()
-            player?.addListener(this)
-
-            player?.playWhenReady = isAutoPlay
-            if (isRepeat) {
-                player?.repeatMode = Player.REPEAT_MODE_ALL
-            } else {
-                player?.repeatMode = Player.REPEAT_MODE_OFF
-            }
-
-            vrPlayer.player = player
+        setupData(url, autoPlay, repeat)
+        val source = if (url.isBlank()) null else
+            buildMediaSource(url, buildDataSourceFactory(context, ""))
+        if (source == null) {
+            releasePlayer()
+            return
         }
-        vrPlayer.onResume()
+
+        // Replacing a source does not require a new playback thread or GL surface.
+        val current = player ?: createPlayer(context).also {
+            player = it
+            it.addListener(this)
+            vrPlayer.player = it
+            vrPlayer.onResume()
+        }
+        current.playWhenReady = autoPlay
+        current.repeatMode = if (repeat) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+        current.setMediaSource(source)
+        current.prepare()
     }
 
     fun releasePlayer() {
-        val playerToRelease = player
+        val current = player ?: return
         player = null
-        vrPlayer.player = null
-        if (playerToRelease == null) return
-        playerToRelease.removeListener(this)
-        playerToRelease.release()
+        current.releaseFrom(vrPlayer, this)
+        onChange?.invoke()
     }
 
     fun onStart() {
-        if (Build.VERSION.SDK_INT > 23) {
+        if (player == null && videoUrl.isNotBlank()) {
             initializePlayer(videoUrl, isAutoPlay, isRepeat)
         }
     }
 
-    fun onResume() {
-        if ((Build.VERSION.SDK_INT <= 23 || player == null)) {
-            initializePlayer(videoUrl, isAutoPlay, isRepeat)
-        }
-    }
+    fun onStop() = releasePlayer()
 
-    fun onStop() {
-        if (Build.VERSION.SDK_INT > 23) {
-            vrPlayer.onPause()
-            releasePlayer()
-        }
-    }
-
-    fun onPause() {
-        if (Build.VERSION.SDK_INT <= 23) {
-            vrPlayer.onPause()
-            releasePlayer()
-        }
-    }
-
-    fun onDestroy() {
-        dispose()
-    }
-
-    fun dispose() {
-        vrPlayer.onPause()
-        releasePlayer()
-    }
+    fun dispose() = releasePlayer()
 
     fun play() {
-        try {
-            if (player?.isPlaying == false) {
-                player?.play()
-            }
-        } catch (e: Exception) {
-            Log.d(tag, "play error : $e")
-        }
+        player?.play()
     }
 
     fun stop() {
-        try {
-            if (player?.isPlaying == true) {
-                player?.pause()
-            }
-        } catch (e: Exception) {
-            Log.d(tag, "stop error : $e")
-        }
+        player?.pause()
     }
 
     fun reset() {
-        initializePlayer(videoUrl, isAutoPlay, isRepeat)
+        player?.playWhenReady = isAutoPlay
+        player?.seekTo(0L)
     }
 
     fun seekTo(millisecond: Double) {
-        val currentPos = player?.currentPosition
-        val duration = player?.duration
-        currentPos?.let { cur ->
-            duration?.let { dur ->
-                var seekTime = cur + millisecond
-                if (seekTime < 0.0) seekTime = 0.0
-                if (seekTime > dur) seekTime = dur.toDouble()
-                player?.seekTo(seekTime.toLong())
-            }
-        }
+        jumpTo(getCurrentPosition() + millisecond)
     }
 
     fun jumpTo(millisecond: Double) {
-        val duration = player?.duration
-        duration?.let { dur ->
-            var seekTime = millisecond
-            if (seekTime < 0.0) seekTime = 0.0
-            if (seekTime > dur) seekTime = dur.toDouble()
-            player?.seekTo(seekTime.toLong())
-        }
+        val duration = getDuration()
+        val target = millisecond.toLong().coerceAtLeast(0L)
+        player?.seekTo(if (duration > 0) target.coerceAtMost(duration) else target)
     }
 
     fun getPlaying(): Boolean {
@@ -240,10 +188,5 @@ class Video360UIView : FrameLayout, Player.Listener {
         return 0L
     }
 
-    fun getDuration(): Long {
-        player?.duration?.let {
-            return it
-        }
-        return 0L
-    }
+    fun getDuration(): Long = player?.duration?.coerceAtLeast(0L) ?: 0L
 }

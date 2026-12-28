@@ -1,6 +1,7 @@
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
-import 'video_360_method_channel.dart';
+import 'video_360_pigeon.dart';
+import 'src/video_360_play_info.dart';
 
 abstract class Video360Platform extends PlatformInterface {
   /// Constructs a Video360Platform.
@@ -8,11 +9,11 @@ abstract class Video360Platform extends PlatformInterface {
 
   static final Object _token = Object();
 
-  static Video360Platform _instance = MethodChannelVideo360();
+  static Video360Platform _instance = PigeonVideo360();
 
   /// The default instance of [Video360Platform] to use.
   ///
-  /// Defaults to [MethodChannelVideo360].
+  /// Defaults to [PigeonVideo360].
   static Video360Platform get instance => _instance;
 
   /// Platform-specific implementations should set this with their own
@@ -22,6 +23,8 @@ abstract class Video360Platform extends PlatformInterface {
     PlatformInterface.verifyToken(instance, _token);
     _instance = instance;
   }
+
+  Stream<Video360PlayInfo> watch(int viewId) => const Stream.empty();
 
   Future<void> init(int viewId, String url, double width, double height,
       bool isRepeat) async {

@@ -1,0 +1,90 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:video_360/src/video.g.dart';
+import 'package:video_360/video_360_platform_interface.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const prefix = 'dev.flutter.pigeon.video_360';
+
+  test('Pigeon commands use the view suffix and typed snapshot', () async {
+    const channel = BasicMessageChannel<Object?>(
+      '$prefix.VideoHost.snapshot.12',
+      VideoHost.pigeonChannelCodec,
+    );
+    messenger.setMockDecodedMessageHandler<Object?>(
+      channel,
+      (_) async => [Playback(position: 45, duration: 900, playing: true)],
+    );
+    final api = Video360Platform.instance;
+    expect(await api.getCurrentPosition(12), 45);
+    expect(await api.getDuration(12), 900);
+    expect(await api.isPlaying(12), isTrue);
+  });
+
+  test(
+    'host streams isolate views and subscriptions and drop duplicates',
+    () async {
+      const codec = VideoHost.pigeonChannelCodec;
+      final subscriptions = <int, int>{};
+      final cancelled = <int>[];
+      final values = <int>[];
+      for (final view in [1, 2]) {
+        final channel = BasicMessageChannel<Object?>(
+          '$prefix.VideoHost.playbackEvents.$view',
+          codec,
+        );
+        messenger.setMockDecodedMessageHandler<Object?>(channel, (
+          request,
+        ) async {
+          final args = request! as List<Object?>;
+          final id = args[1]! as int;
+          if (args.first == 'listen') {
+            subscriptions[id] = view;
+          } else {
+            expect(args.first, 'cancel');
+            expect(subscriptions[id], view);
+            cancelled.add(id);
+          }
+          return [null];
+        });
+      }
+      final listeners = [
+        for (final view in [1, 2, 1])
+          Video360Platform.instance
+              .watch(view)
+              .listen((info) => values.add(info.duration)),
+      ];
+      await Future<void>.delayed(Duration.zero);
+      expect(subscriptions.values, [1, 2, 1]);
+      final ids = subscriptions.keys.toList();
+      Future<void> emit(int index, int position) async {
+        final id = ids[index];
+        await messenger.handlePlatformMessage(
+          '$prefix.VideoHost.playbackEvents.${subscriptions[id]}.events',
+          codec.encodeMessage([
+            id,
+            0,
+            Playback(position: position, duration: 90, playing: true),
+          ]),
+          null,
+        );
+      }
+
+      await emit(1, 20);
+      await emit(1, 20);
+      await emit(0, 10);
+      await Future<void>.delayed(Duration.zero);
+      await listeners.first.cancel();
+      await emit(0, 99);
+      await emit(2, 30);
+      await Future<void>.delayed(Duration.zero);
+      await listeners[1].cancel();
+      await listeners[2].cancel();
+      expect(values, [20, 10, 30]);
+      expect(cancelled, ids);
+    },
+  );
+}

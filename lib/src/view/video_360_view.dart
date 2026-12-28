@@ -7,8 +7,8 @@ import 'package:video_360/src/video_360_controller.dart';
 import 'package:video_360/src/view/video_360_android_view.dart';
 import 'package:video_360/src/view/video_360_ios_view.dart';
 
-typedef Video360ViewCreatedCallback = void Function(
-    Video360Controller controller);
+typedef Video360ViewCreatedCallback =
+    void Function(Video360Controller controller);
 
 class Video360View extends StatefulWidget {
   const Video360View({
@@ -30,20 +30,28 @@ class Video360View extends StatefulWidget {
   State<Video360View> createState() => _Video360ViewState();
 }
 
-class _Video360ViewState extends State<Video360View>
-    with WidgetsBindingObserver {
+class _Video360ViewState extends State<Video360View> {
   final String viewName = 'kino_video_360';
   Video360Controller? controller;
 
   @override
-  void initState() {
-    WidgetsBinding.instance.addObserver(this);
-    super.initState();
+  void didUpdateWidget(Video360View oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    controller?.updateCallback(widget.onPlayInfo);
+    if (widget.url != oldWidget.url || widget.isRepeat != oldWidget.isRepeat) {
+      final size =
+          (context.findRenderObject() as RenderBox?)?.size ?? Size.zero;
+      controller?.init(
+        widget.url ?? '',
+        size.width,
+        size.height,
+        widget.isRepeat ?? false,
+      );
+    }
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     controller?.dispose();
     controller = null;
     super.dispose();
@@ -61,11 +69,17 @@ class _Video360ViewState extends State<Video360View>
         ),
         onPanStart: (details) {
           controller?.onPanUpdate(
-              true, details.localPosition.dx, details.localPosition.dy);
+            true,
+            details.localPosition.dx,
+            details.localPosition.dy,
+          );
         },
         onPanUpdate: (details) {
           controller?.onPanUpdate(
-              false, details.localPosition.dx, details.localPosition.dy);
+            false,
+            details.localPosition.dx,
+            details.localPosition.dy,
+          );
         },
       );
     }
@@ -77,6 +91,8 @@ class _Video360ViewState extends State<Video360View>
   }
 
   void _onPlatformViewCreated(int id) {
+    if (!mounted || controller?.id == id) return;
+    controller?.dispose();
     RenderBox? box = context.findRenderObject() as RenderBox?;
 
     var width = box?.size.width ?? 0.0;
@@ -102,22 +118,22 @@ class _Video360ViewState extends State<Video360View>
             surfaceFactory: (context, controller) {
               return AndroidViewSurface(
                 controller: controller as AndroidViewController,
-                gestureRecognizers: const <Factory<
-                    OneSequenceGestureRecognizer>>{},
+                gestureRecognizers:
+                    const <Factory<OneSequenceGestureRecognizer>>{},
                 hitTestBehavior: PlatformViewHitTestBehavior.opaque,
               );
             },
             onCreatePlatformView: (params) {
               return PlatformViewsService.initSurfaceAndroidView(
-                id: params.id,
-                viewType: viewName,
-                layoutDirection: TextDirection.ltr,
-                creationParams: <String, dynamic>{},
-                creationParamsCodec: const StandardMessageCodec(),
-                onFocus: () {
-                  params.onFocusChanged(true);
-                },
-              )
+                  id: params.id,
+                  viewType: viewName,
+                  layoutDirection: TextDirection.ltr,
+                  creationParams: <String, dynamic>{},
+                  creationParamsCodec: const StandardMessageCodec(),
+                  onFocus: () {
+                    params.onFocusChanged(true);
+                  },
+                )
                 ..addOnPlatformViewCreatedListener(params.onPlatformViewCreated)
                 ..addOnPlatformViewCreatedListener(_onPlatformViewCreated)
                 ..create();

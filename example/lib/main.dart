@@ -20,12 +20,12 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   Video360Controller? controller;
 
-  String durationText = '';
-  String totalText = '';
+  final progress = ValueNotifier<Video360PlayInfo?>(null);
 
   @override
-  void initState() {
-    super.initState();
+  void dispose() {
+    progress.dispose();
+    super.dispose();
   }
 
   @override
@@ -44,12 +44,7 @@ class _MyAppState extends State<MyApp> {
                 url:
                     'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
                 onVideo360ViewCreated: _onVideo360ViewCreated,
-                onPlayInfo: (Video360PlayInfo info) {
-                  setState(() {
-                    durationText = info.duration.toString();
-                    totalText = info.total.toString();
-                  });
-                },
+                onPlayInfo: (info) => progress.value = info,
               ),
             ),
           ),
@@ -109,7 +104,11 @@ class _MyAppState extends State<MyApp> {
                     child: MaterialButton(
                       onPressed: () {},
                       color: Colors.grey[100],
-                      child: Text('$durationText / $totalText'),
+                      child: ValueListenableBuilder<Video360PlayInfo?>(
+                        valueListenable: progress,
+                        builder: (_, info, child) => Text(
+                            '${info?.duration ?? 0} / ${info?.total ?? 0}'),
+                      ),
                     ),
                   ),
                 ],

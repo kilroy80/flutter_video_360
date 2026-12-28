@@ -1,288 +1,149 @@
 import Flutter
 import UIKit
-import AVKit
+import AVFoundation
 
 #if USE_SPM_EXTERNAL_FRAMEWORK
 import Swifty360Player
 #endif
 
-class Video360View: UIView {
-
-    private let channel: FlutterMethodChannel
-
-    private var timer: Timer?
+final class Video360View: UIView, VideoHost {
+    private let messenger: FlutterBinaryMessenger
+    private let suffix: String
     private var player: AVPlayer?
-    private var swifty360View: Swifty360View?
-    private var playbackEndObserver: NSObjectProtocol?
-    private var isDisposed = false
-    
-//    private var width: Double?
-//    private var height: Double?
-    
-//    private var duration: Int?
-//    private var totalDuration: CMTime?
-//    private var total: Int?
-//    private var isPlaying: Bool?
-    
+    private var scene: Swifty360View?
+    private var endObserver: NSObjectProtocol?
+    private var sinks: [ObjectIdentifier: VideoPigeonEventSink<Playback>] = [:]
+    private var timeObserver: Any?
+    private var observations: [NSKeyValueObservation] = []
+    private var disposed = false
+
     init(viewId: String, messenger: FlutterBinaryMessenger) {
-        self.channel = FlutterMethodChannel(name: viewId, binaryMessenger: messenger)
-
+        self.messenger = messenger
+        suffix = viewId
         super.init(frame: .zero)
-
-        self.addChannel()
+        VideoHostSetup.setUp(binaryMessenger: messenger, api: self, messageChannelSuffix: suffix)
     }
 
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    deinit {
-        self.channel.setMethodCallHandler(nil)
-        self.cleanUpPlayback()
-    }
-}
-
-// MARK: - Interface
-extension Video360View {
-
-    // flutter channel
-    private func addChannel() {
-        self.channel.setMethodCallHandler { [weak self] call, result in
-            guard let self = self else {
-                result(FlutterError(code: "disposed", message: "Video360View was disposed", details: nil))
-                return
+    func initialize(url: String, width: Double, height: Double, repeatVideo: Bool) {
+        clearPlayer()
+        guard !url.isEmpty, let url = URL(string: url) else {
+            publish()
+            return
+        }
+        let player = AVPlayer(url: url)
+        self.player = player
+        // Flutter may create the platform view before UIKit has assigned its bounds.
+        // Starting at the Dart size here would add that size twice on first layout.
+        let motion = Swifty360MotionManager.shared
+        let scene = Swifty360View(withFrame: bounds, player: player, motionManager: motion)
+        scene.setup(player: player, motionManager: motion)
+        scene.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        player.automaticallyWaitsToMinimizeStalling = true
+        self.scene = scene
+        addSubview(scene)
+        if let item = player.currentItem {
+            endObserver = NotificationCenter.default.addObserver(
+                forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
+            ) { [weak self, weak item] _ in
+                guard let self = self, self.player?.currentItem === item else { return }
+                if repeatVideo { self.reset() }
+                else { self.stop() }
             }
+        }
+        observePlayback()
+    }
 
-            switch call.method {
-            case "init":
-                guard let argMaps = call.arguments as? Dictionary<String, Any>,
-                      let url = argMaps["url"] as? String,
-                      !url.isEmpty,
-                      let videoURL = URL(string: url),
-                      let isRepeat = argMaps["isRepeat"] as? Bool,
-                      let width = argMaps["width"] as? Double,
-                      let height = argMaps["height"] as? Double else {
-                    result(FlutterError(code: call.method, message: "Missing argument", details: nil))
-                    return
-                }
-
-                self.initView(videoURL: videoURL, width: width, height: height)
-//                self.updateTime()
-
-//                 if isAutoPlay {
-//                     self.checkPlayerState()
-//                 }
-
-                if isRepeat, let currentItem = self.player?.currentItem {
-                    self.playbackEndObserver = NotificationCenter.default.addObserver(
-                        forName: .AVPlayerItemDidPlayToEndTime,
-                        object: currentItem,
-                        queue: .main
-                    ) { [weak self] _ in
-                        self?.reset()
-                    }
-                }
-                result(nil)
-
-            case "dispose":
-                result(nil)
-                self.dispose()
-
-            case "play":
-                self.play()
-                self.checkPlayerState()
-                result(nil)
-               
-            case "stop":
-                self.stop()
-                result(nil)
-
-            case "reset":
-                self.reset()
-                result(nil)
-
-            case "jumpTo":
-                guard let argMaps = call.arguments as? Dictionary<String, Any>,
-                      let time = argMaps["millisecond"] as? Double else {
-                    result(FlutterError(code: call.method, message: "Missing argument", details: nil))
-                    return
-                }
-                self.jumpTo(second: time / 1000.0)
-                result(nil)
-
-            case "seekTo":
-                guard let argMaps = call.arguments as? Dictionary<String, Any>,
-                      let time = argMaps["millisecond"] as? Double else {
-                    result(FlutterError(code: call.method, message: "Missing argument", details: nil))
-                    return
-                }
-                self.seekTo(second: time / 1000.0)
-                result(nil)
-
-            case "onPanUpdate":
-                guard let argMaps = call.arguments as? Dictionary<String, Any>,
-                      let isStart = argMaps["isStart"] as? Bool,
-                      let swifty360View = self.swifty360View,
-                      let x = argMaps["x"] as? Double,
-                      (0 ... Double(swifty360View.frame.maxX)) ~= x,
-                      let y = argMaps["y"] as? Double,
-                      (0 ... Double(swifty360View.frame.maxY)) ~= y else {
-                    result(FlutterError(code: call.method, message: "Missing argument", details: nil))
-                    return
-                }
-                let point = CGPoint(x: x, y: y)
-                swifty360View.cameraController.handlePan(isStart: isStart, point: point)
-                result(nil)
-
-            case "currentPosition":
-                let position = self.player?.currentItem?.currentTime() ?? .zero
-                let seconds = CMTimeGetSeconds(position)
-                result(seconds.isFinite ? Int(seconds * 1000) : 0)
-            
-            case "duration":
-                let duration = self.player?.currentItem?.asset.duration ?? .zero
-                let seconds = CMTimeGetSeconds(duration)
-                result(seconds.isFinite ? Int(seconds * 1000) : 0)
-                
-            case "playing":
-                let isPlaying = self.player?.isPlaying
-                result(isPlaying)
-                
-            default:
-                result(FlutterMethodNotImplemented)
-            }
+    func playbackEvents(sink: VideoPigeonEventSink<Playback>) -> (() -> Void)? {
+        let id = ObjectIdentifier(sink)
+        sinks[id] = sink
+        if sinks.count == 1 { observePlayback() }
+        else { sink.success(snapshot()) }
+        return { [weak self] in
+            guard let self = self else { return }
+            self.sinks.removeValue(forKey: id)
+            if self.sinks.isEmpty { self.stopObserving() }
         }
     }
 
-    // 360View Init
-    private func initView(videoURL: URL, width: Double, height: Double) {
-        self.cleanUpPlayback()
-        self.player = AVPlayer(url: videoURL)
-        let motionManager = Swifty360MotionManager.shared
-        self.swifty360View = Swifty360View(
-            withFrame: CGRect(x: 0.0, y: 0.0, width: width, height: height),
-            player: self.player!,
-            motionManager: motionManager)
-        self.swifty360View?.setup(player: self.player!, motionManager: motionManager)
-        if let swifty360View = self.swifty360View {
-            self.addSubview(swifty360View)
-        }
+    private func observePlayback() {
+        guard !sinks.isEmpty else { return }
+        publish()
+        guard let player = player, let item = player.currentItem else { return }
+        timeObserver = player.addPeriodicTimeObserver(
+            forInterval: CMTime(value: 1, timescale: 4), queue: .main
+        ) { [weak self] _ in self?.publish() }
+        observations = [
+            player.observe(\.timeControlStatus) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.publish() }
+            },
+            item.observe(\.duration) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.publish() }
+            }
+        ]
     }
 
-    //dispose
+    private func stopObserving() {
+        observations.removeAll()
+        if let token = timeObserver { player?.removeTimeObserver(token) }
+        timeObserver = nil
+    }
+
+    private func publish() {
+        guard !sinks.isEmpty else { return }
+        let state = snapshot()
+        for sink in sinks.values { sink.success(state) }
+    }
+
+    func snapshot() -> Playback {
+        func milliseconds(_ time: CMTime?) -> Int64 {
+            guard let seconds = time?.seconds, seconds.isFinite, seconds > 0 else { return 0 }
+            return Int64(seconds * 1000)
+        }
+        return Playback(position: milliseconds(player?.currentTime()),
+                        duration: milliseconds(player?.currentItem?.duration),
+                        playing: player?.timeControlStatus == .playing)
+    }
+
+    func play() { scene?.play() }
+    func stop() { scene?.pause() }
+    func reset() { jumpTo(milliseconds: 0) }
+
+    func jumpTo(milliseconds: Double) {
+        guard milliseconds.isFinite else { return }
+        let target = CMTime(seconds: max(0, milliseconds) / 1000, preferredTimescale: 1000)
+        player?.seek(to: target) { [weak self] finished in
+            if finished { DispatchQueue.main.async { self?.publish() } }
+        }
+        play()
+    }
+
+    func seekTo(milliseconds: Double) {
+        jumpTo(milliseconds: Double(snapshot().position) + milliseconds)
+    }
+
+    func pan(start: Bool, x: Double, y: Double) {
+        scene?.cameraController.handlePan(isStart: start, point: CGPoint(x: x, y: y))
+    }
+
+    private func clearPlayer() {
+        stopObserving()
+        if let token = endObserver { NotificationCenter.default.removeObserver(token) }
+        endObserver = nil
+        scene?.tearDown()
+        scene?.removeFromSuperview()
+        scene = nil
+        player?.replaceCurrentItem(with: nil)
+        player = nil
+    }
+
     func dispose() {
-        guard !self.isDisposed else { return }
-        self.isDisposed = true
-        self.channel.setMethodCallHandler(nil)
-        self.cleanUpPlayback()
-    }
-
-    private func cleanUpPlayback() {
-        self.timer?.invalidate()
-        self.timer = nil
-
-        if let playbackEndObserver = self.playbackEndObserver {
-            NotificationCenter.default.removeObserver(playbackEndObserver)
-            self.playbackEndObserver = nil
-        }
-
-        self.player?.pause()
-        self.swifty360View?.tearDown()
-        self.swifty360View?.removeFromSuperview()
-        self.swifty360View = nil
-        self.player = nil
-    }
-
-    // play
-    private func play() {
-        self.player?.play()
-    }
-
-    // stop
-    private func stop() {
-        self.stopReadyTimer()
-        self.player?.pause()
-    }
-
-    // reset
-    private func reset() {
-        self.jumpTo(second: .zero)
-    }
-
-    // jumpTo
-    private func jumpTo(second: Double) {
-        let sec = CMTimeMakeWithSeconds(Float64(second), preferredTimescale: Int32(NSEC_PER_SEC))
-        self.player?.seek(to: sec)
-        self.checkPlayerState()
-    }
-
-    // seekTo
-    private func seekTo(second: Double) {
-        guard let current = self.swifty360View?.player.currentTime() else { return }
-        let sec = CMTimeMakeWithSeconds(Float64(second), preferredTimescale: Int32(NSEC_PER_SEC))
-        self.player?.seek(to: current + sec)
-        self.checkPlayerState()
-    }
-
-    // updateTime
-//    private func updateTime() {
-//        let interval = CMTime(seconds: 0.01, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
-//        self.player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
-//            guard let self = self else { return }
-//
-//            let duration = Int(Float(Int(time.value)) * 0.000001)
-//            let totalDuration = self.player.currentItem?.duration ?? .zero
-//            let total = Int(totalDuration.value)
-//            let isPlaying = self.player?.isPlaying
-//            
-//            self.channel.invokeMethod("updateTime", arguments: ["duration": duration, "total": total, "isPlaying": isPlaying])
-//        }
-//    }
-
-    // check player state - for auto play
-    private func checkPlayerState() {
-        guard self.timer == nil else { return }
-
-        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
-            self?.checkReadyToPlay()
-        }
-        self.timer = timer
-        RunLoop.main.add(timer, forMode: .common)
-    }
-
-    @objc private func checkReadyToPlay() {
-        guard let player = self.player, let currentItem = player.currentItem else {
-            self.stopReadyTimer()
-            return
-        }
-
-        if player.isPlaying {
-            self.stopReadyTimer()
-            return
-        }
-
-        if currentItem.status == .failed {
-            self.stopReadyTimer()
-            return
-        }
-
-        guard currentItem.status == .readyToPlay,
-              currentItem.isPlaybackLikelyToKeepUp else { return }
-
-        self.play()
-        self.stopReadyTimer()
-    }
-
-    private func stopReadyTimer() {
-        self.timer?.invalidate()
-        self.timer = nil
-    }
-
-}
-
-// MARK: - AVPlayer Extension
-extension AVPlayer {
-    var isPlaying: Bool {
-        return rate != 0 && error == nil
+        guard !disposed else { return }
+        disposed = true
+        for sink in Array(sinks.values) { sink.endOfStream() }
+        sinks.removeAll()
+        clearPlayer()
+        VideoHostSetup.setUp(binaryMessenger: messenger, api: nil, messageChannelSuffix: suffix)
     }
 }

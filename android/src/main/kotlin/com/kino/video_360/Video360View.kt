@@ -10,110 +10,72 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import io.flutter.plugin.common.BinaryMessenger
-import io.flutter.plugin.common.MethodCall
-import io.flutter.plugin.common.MethodChannel
+import android.os.Handler
+import android.os.Looper
 import io.flutter.plugin.platform.PlatformView
 
 class Video360View(context: Context,
-                   messenger: BinaryMessenger,
+                   private val messenger: BinaryMessenger,
                    id: Int)
-    : PlatformView, MethodChannel.MethodCallHandler {
+    : PlatformView, VideoHost {
 
     private val tag: String = Video360View::class.java.simpleName
 
-    private val methodChannel: MethodChannel = MethodChannel(messenger, "kino_video_360_$id")
+    private val suffix = id.toString()
+    private val handler = Handler(Looper.getMainLooper())
+    private val sinks = mutableSetOf<VideoPigeonEventSink<Playback>>()
+    private val tick = Runnable { publish() }
     private val application = context.applicationContext as Application
     private val hostActivity = context.findActivity()
     private var activityLifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
     private var isDisposed = false
 
-    private var videoView: Video360UIView
+    private val videoView = Video360UIView(context)
 
     init {
-        methodChannel.setMethodCallHandler(this)
-        videoView = Video360UIView(context)
+        VideoHost.setUp(messenger, this, suffix)
 
         val layout = ViewGroup.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         )
         videoView.layoutParams = layout
 
+        videoView.onChange = ::publish
         setupLifeCycle()
     }
 
-    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        if (isDisposed) {
-            result.error("disposed", "Video360View has already been disposed", null)
-            return
-        }
-
-        when (call.method) {
-            "init" -> {
-                val url: String? = call.argument("url")
-                val isRepeat: Boolean = call.argument("isRepeat") ?: false
-                url?.let {
-                    videoView.initializePlayer(it, false, isRepeat)
-                }
-                result.success(null)
-            }
-            "resume" -> {
-                Log.d(tag, "resume")
-                onResume()
-                result.success(null)
-            }
-            "pause" -> {
-                Log.d(tag, "pause")
-                onPause()
-                result.success(null)
-            }
-            "dispose" -> {
-                Log.d(tag, "dispose")
-                result.success(null)
-                dispose()
-            }
-            "play" -> {
-                videoView.play()
-                result.success(null)
-            }
-            "stop" -> {
-                videoView.stop()
-                result.success(null)
-            }
-            "reset" -> {
-                videoView.reset()
-                result.success(null)
-            }
-            "jumpTo" -> {
-                val seekTime: Double? = call.argument("millisecond")
-                seekTime?.let {
-                    videoView.jumpTo(it)
-                }
-                result.success(null)
-            }
-            "seekTo" -> {
-                val seekTime: Double? = call.argument("millisecond")
-                seekTime?.let {
-                    videoView.seekTo(it)
-                }
-                result.success(null)
-            }
-            "playing" -> {
-                result.success(videoView.getPlaying())
-            }
-            "currentPosition" -> {
-                result.success(videoView.getCurrentPosition())
-            }
-            "duration" -> {
-                result.success(videoView.getDuration())
-            }
-            "exitApp" -> {
-                result.error("unsupported", "A plugin must not terminate the host application", null)
-            }
-            else -> {
-                result.notImplemented()
-            }
+    override fun playbackEvents(sink: VideoPigeonEventSink<Playback>): AutoCloseable {
+        sinks.add(sink)
+        if (sinks.size == 1) publish() else sink.success(snapshot())
+        return AutoCloseable {
+            sinks.remove(sink)
+            if (sinks.isEmpty()) handler.removeCallbacks(tick)
         }
     }
+
+    private fun publish() {
+        handler.removeCallbacks(tick)
+        if (sinks.isEmpty()) return
+        val state = snapshot()
+        sinks.forEach { it.success(state) }
+        if (state.playing) handler.postDelayed(tick, 250)
+    }
+
+    override fun initialize(url: String, width: Double, height: Double, repeatVideo: Boolean) {
+        videoView.initializePlayer(url, false, repeatVideo)
+        publish()
+    }
+
+    override fun snapshot() = Playback(
+        videoView.getCurrentPosition(), videoView.getDuration(), videoView.getPlaying()
+    )
+
+    override fun play() = videoView.play()
+    override fun stop() = videoView.stop()
+    override fun reset() = videoView.reset()
+    override fun jumpTo(milliseconds: Double) = videoView.jumpTo(milliseconds)
+    override fun seekTo(milliseconds: Double) = videoView.seekTo(milliseconds)
+    override fun pan(start: Boolean, x: Double, y: Double) = Unit
 
     private fun setupLifeCycle() {
         val callbacks = object : Application.ActivityLifecycleCallbacks {
@@ -127,17 +89,9 @@ class Video360View(context: Context,
                 onStart()
             }
 
-            override fun onActivityResumed(activity: Activity) {
-                if (activity !== hostActivity) return
-                Log.d(tag, "onActivityResumed")
-                onResume()
-            }
+            override fun onActivityResumed(activity: Activity) = Unit
 
-            override fun onActivityPaused(activity: Activity) {
-                if (activity !== hostActivity) return
-                Log.d(tag, "onActivityPaused")
-                onPause()
-            }
+            override fun onActivityPaused(activity: Activity) = Unit
 
             override fun onActivityStopped(activity: Activity) {
                 if (activity !== hostActivity) return
@@ -163,16 +117,8 @@ class Video360View(context: Context,
         videoView.onStart()
     }
 
-    private fun onResume() {
-        videoView.onResume()
-    }
-
     private fun onStop() {
         videoView.onStop()
-    }
-
-    private fun onPause() {
-        videoView.onPause()
     }
 
     override fun getView(): View {
@@ -185,7 +131,11 @@ class Video360View(context: Context,
 
         activityLifecycleCallbacks?.let(application::unregisterActivityLifecycleCallbacks)
         activityLifecycleCallbacks = null
-        methodChannel.setMethodCallHandler(null)
+        videoView.onChange = null
+        handler.removeCallbacks(tick)
+        sinks.toList().forEach { it.endOfStream() }
+        sinks.clear()
+        VideoHost.setUp(messenger, null, suffix)
         videoView.dispose()
     }
 

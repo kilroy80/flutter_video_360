@@ -1,0 +1,66 @@
+import 'package:flutter/services.dart';
+
+import 'src/video.g.dart';
+import 'src/video_360_play_info.dart';
+import 'video_360_platform_interface.dart';
+
+class PigeonVideo360 extends Video360Platform {
+  VideoHost _host(int id) => VideoHost(messageChannelSuffix: '$id');
+
+  @override
+  Stream<Video360PlayInfo> watch(int viewId) =>
+      _host(viewId)
+          .playbackEvents()
+          .map(
+            (value) => Video360PlayInfo(
+              duration: value.position,
+              total: value.duration,
+              isPlaying: value.playing,
+            ),
+          )
+          .distinct();
+
+  @override
+  Future<void> init(
+    int viewId,
+    String url,
+    double width,
+    double height,
+    bool isRepeat,
+  ) => _host(viewId).initialize(url, width, height, isRepeat);
+
+  @override
+  Future<void> dispose(int viewId) async {
+    try {
+      await _host(viewId).dispose();
+    } on PlatformException catch (error) {
+      // Flutter may already have destroyed the native platform view.
+      if (error.code != 'channel-error') rethrow;
+    }
+  }
+
+  @override
+  Future<void> play(int viewId) => _host(viewId).play();
+  @override
+  Future<void> stop(int viewId) => _host(viewId).stop();
+  @override
+  Future<void> reset(int viewId) => _host(viewId).reset();
+  @override
+  Future<void> jumpTo(int viewId, double millisecond) =>
+      _host(viewId).jumpTo(millisecond);
+  @override
+  Future<void> seekTo(int viewId, double millisecond) =>
+      _host(viewId).seekTo(millisecond);
+  @override
+  Future<void> onPanUpdate(int viewId, bool isStart, double x, double y) =>
+      _host(viewId).pan(isStart, x, y);
+  @override
+  Future<bool> isPlaying(int viewId) async =>
+      (await _host(viewId).snapshot()).playing;
+  @override
+  Future<int> getCurrentPosition(int viewId) async =>
+      (await _host(viewId).snapshot()).position;
+  @override
+  Future<int> getDuration(int viewId) async =>
+      (await _host(viewId).snapshot()).duration;
+}

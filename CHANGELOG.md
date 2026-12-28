@@ -1,3 +1,14 @@
+## 1.0.0
+
+* Require Flutter 3.47.0, Dart 3.13.0, and Android API 24 or later.
+* Update : Upgrade AndroidX Media3 to 1.11.2.
+* Refactor : Replace MethodChannel calls and playback polling with Pigeon 31.1.0 and per-view playback streams.
+* Feat : Apply changes to `url`, `isRepeat`, and `onPlayInfo` when `Video360View` rebuilds.
+* Fix : Cancel playback subscriptions and release native resources when a view is replaced or removed.
+* Fix : Reuse ExoPlayer when changing videos or resetting playback on Android, and allow pausing while buffering.
+* Fix : Prevent oversized Metal textures in portrait mode on iOS and adjust the camera field of view when the player resizes.
+* Fix : Stop SceneKit rendering and motion updates on iOS when playback pauses or the app becomes inactive.
+
 ## 0.0.11
 
 * Fix : Bundling PrivacyInfo.xcprivacy when using SPM on iOS

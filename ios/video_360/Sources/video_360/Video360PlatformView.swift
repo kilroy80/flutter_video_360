@@ -15,7 +15,7 @@ class Video360PlatformView: NSObject, FlutterPlatformView {
         self._view = UIView(frame: frame)
         self._view.backgroundColor = .yellow
         self.nativeView = Video360View(
-            viewId: String(format: "kino_video_360_%lld", viewId),
+            viewId: String(viewId),
             messenger: registrar.messenger()
         )
 

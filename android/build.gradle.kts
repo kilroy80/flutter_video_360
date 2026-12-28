@@ -2,14 +2,14 @@ group = "com.kino.video_360"
 version = "1.0-SNAPSHOT"
 
 buildscript {
-    val kotlinVersion = "2.2.20"
+    val kotlinVersion = "2.4.0"
     repositories {
         google()
         mavenCentral()
     }
 
     dependencies {
-        classpath("com.android.tools.build:gradle:8.11.1")
+        classpath("com.android.tools.build:gradle:9.1.1")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
     }
 }
@@ -45,14 +45,13 @@ android {
     }
 
     defaultConfig {
-        minSdk = 19
+        minSdk = 24
     }
 
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
             all {
-                it.useJUnitPlatform()
 
                 it.outputs.upToDateWhen { false }
 
@@ -72,12 +71,12 @@ kotlin {
 }
 
 dependencies {
-    testImplementation("org.jetbrains.kotlin:kotlin-test")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.0")
     implementation("androidx.appcompat:appcompat:1.4.1")
     implementation("androidx.core:core-ktx:1.7.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
 
-    val media3version = "1.10.1"
+    val media3version = "1.11.2"
     implementation("androidx.media3:media3-exoplayer:$media3version")
     implementation("androidx.media3:media3-exoplayer-dash:$media3version")
     implementation("androidx.media3:media3-exoplayer-smoothstreaming:$media3version")

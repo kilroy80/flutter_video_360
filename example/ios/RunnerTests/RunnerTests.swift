@@ -1,26 +1,46 @@
-import Flutter
-import UIKit
+import AVFoundation
+import SceneKit
 import XCTest
 
+#if canImport(Swifty360Player)
+@testable import Swifty360Player
+#else
 @testable import video_360
+#endif
 
-// This demonstrates a simple unit test of the Swift portion of this plugin's implementation.
-//
-// See https://developer.apple.com/documentation/xctest for more information about using XCTest.
+final class RunnerTests: XCTestCase {
+    @MainActor
+    func testSceneFollowsViewportAndUpdatesVerticalFOV() throws {
+        let player = AVPlayer()
+        let portrait = CGRect(x: 0, y: 0, width: 402, height: 874)
+        let view = Swifty360View(withFrame: portrait, player: player, motionManager: nil)
+        view.setup(player: player, motionManager: nil)
+        defer { view.tearDown() }
+        let scene = try XCTUnwrap(view.subviews.compactMap { $0 as? SCNView }.first)
+        let camera = try XCTUnwrap(scene.pointOfView?.camera)
+        XCTAssertEqual(scene.frame, portrait)
+        let portraitFOV = camera.fieldOfView
 
-class RunnerTests: XCTestCase {
+        view.bounds.size = CGSize(width: 874, height: 402)
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        XCTAssertEqual(scene.frame, view.bounds)
+        XCTAssertLessThan(camera.fieldOfView, portraitFOV)
 
-  func testGetPlatformVersion() {
-    let plugin = Video360Plugin()
-
-    let call = FlutterMethodCall(methodName: "getPlatformVersion", arguments: [])
-
-    let resultExpectation = expectation(description: "result block must be called.")
-    plugin.handle(call) { result in
-      XCTAssertEqual(result as! String, "iOS " + UIDevice.current.systemVersion)
-      resultExpectation.fulfill()
+        view.bounds = portrait
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        XCTAssertEqual(scene.frame, portrait)
+        XCTAssertEqual(camera.fieldOfView, portraitFOV, accuracy: 0.01)
     }
-    waitForExpectations(timeout: 1)
-  }
 
+    func testRenderScaleLimitsBothAxesWithoutUpscaling() {
+        for size in [CGSize(width: 402, height: 874), CGSize(width: 874, height: 402)] {
+            XCTAssertEqual(Swifty360CameraController.renderScale(size: size, displayScale: 3), 3)
+        }
+        for size in [CGSize(width: 3000, height: 5000), CGSize(width: 5000, height: 3000)] {
+            let scale = Swifty360CameraController.renderScale(size: size, displayScale: 3)
+            XCTAssertLessThanOrEqual(max(size.width, size.height) * scale, 4096)
+        }
+    }
 }

@@ -1,0 +1,32 @@
+import 'package:pigeon/pigeon.dart';
+
+@ConfigurePigeon(
+  PigeonOptions(
+    dartOut: 'lib/src/video.g.dart',
+    kotlinOut: 'android/src/main/kotlin/com/kino/video_360/Video.g.kt',
+    kotlinOptions: KotlinOptions(package: 'com.kino.video_360'),
+    swiftOut: 'ios/video_360/Sources/video_360/Video.g.swift',
+  ),
+)
+class Playback {
+  Playback(this.position, this.duration, this.playing);
+  int position;
+  int duration;
+  bool playing;
+}
+
+@HostApi()
+abstract class VideoHost {
+  void initialize(String url, double width, double height, bool repeatVideo);
+  void dispose();
+  void play();
+  void stop();
+  void reset();
+  void jumpTo(double milliseconds);
+  void seekTo(double milliseconds);
+  void pan(bool start, double x, double y);
+  Playback snapshot();
+
+  @asyncCallback
+  Stream<Playback> playbackEvents();
+}

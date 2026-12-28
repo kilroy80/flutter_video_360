@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Color
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.media3.common.C
@@ -56,34 +55,12 @@ class VRActivity : Activity(), Player.Listener {
 
     override fun onStart() {
         super.onStart()
-        if (Build.VERSION.SDK_INT > 23) {
-            initializePlayer()
-        }
-        vrPlayer.onResume()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if ((Build.VERSION.SDK_INT <= 23 || player == null)) {
-            initializePlayer()
-        }
-        vrPlayer.onResume()
-    }
-
-    override fun onPause() {
-        super.onPause()
-        if (Build.VERSION.SDK_INT <= 23) {
-            vrPlayer.onPause()
-            releasePlayer()
-        }
+        initializePlayer()
     }
 
     override fun onStop() {
+        releasePlayer()
         super.onStop()
-        if (Build.VERSION.SDK_INT > 23) {
-            vrPlayer.onPause()
-            releasePlayer()
-        }
     }
 
     private fun buildDataSourceFactory(context: Context, cookieValue: String): DataSource.Factory {
@@ -121,28 +98,22 @@ class VRActivity : Activity(), Player.Listener {
     }
 
     private fun initializePlayer() {
-        releasePlayer()
-        player = ExoPlayer.Builder(this).build()
-
-        val mediaSource = buildMediaSource(videoUrl, buildDataSourceFactory(this, ""))
-
-        mediaSource?.let {
-            player?.setMediaSource(it)
-            player?.prepare()
-            player?.addListener(this)
-            player?.playWhenReady = true
-
-            vrPlayer.player = player
-        }
+        if (player != null) return
+        val source = buildMediaSource(videoUrl, buildDataSourceFactory(this, "")) ?: return
+        val current = createPlayer(this)
+        player = current
+        current.addListener(this)
+        vrPlayer.player = current
+        vrPlayer.onResume()
+        current.setMediaSource(source)
+        current.playWhenReady = true
+        current.prepare()
     }
 
     private fun releasePlayer() {
-        val playerToRelease = player
+        val current = player ?: return
         player = null
-        vrPlayer.player = null
-        if (playerToRelease == null) return
-        playerToRelease.removeListener(this)
-        playerToRelease.release()
+        current.releaseFrom(vrPlayer, this)
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
@@ -159,7 +130,6 @@ class VRActivity : Activity(), Player.Listener {
     }
 
     override fun onDestroy() {
-        vrPlayer.onPause()
         releasePlayer()
         super.onDestroy()
     }
