@@ -16,6 +16,7 @@ final class Video360View: UIView, VideoHost {
     private var timeObserver: Any?
     private var observations: [NSKeyValueObservation] = []
     private var disposed = false
+    private var loop = false
 
     init(viewId: String, messenger: FlutterBinaryMessenger) {
         self.messenger = messenger
@@ -28,6 +29,7 @@ final class Video360View: UIView, VideoHost {
 
     func initialize(url: String, width: Double, height: Double, repeatVideo: Bool) {
         clearPlayer()
+        loop = repeatVideo
         guard !url.isEmpty, let url = URL(string: url) else {
             publish()
             return
@@ -48,7 +50,7 @@ final class Video360View: UIView, VideoHost {
                 forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
             ) { [weak self, weak item] _ in
                 guard let self = self, self.player?.currentItem === item else { return }
-                if repeatVideo { self.reset() }
+                if self.loop { self.reset() }
                 else { self.stop() }
             }
         }
@@ -106,6 +108,7 @@ final class Video360View: UIView, VideoHost {
                         playing: player?.timeControlStatus == .playing)
     }
 
+    func setLoop(enabled: Bool) { loop = enabled }
     func play() { scene?.play() }
     func stop() { scene?.pause() }
     func reset() { jumpTo(milliseconds: 0) }

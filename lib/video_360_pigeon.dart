@@ -26,8 +26,12 @@ class PigeonVideo360 extends Video360Platform {
     String url,
     double width,
     double height,
-    bool isRepeat,
-  ) => _host(viewId).initialize(url, width, height, isRepeat);
+    bool loop,
+  ) => _host(viewId).initialize(url, width, height, loop);
+
+  @override
+  Future<void> setLoop(int viewId, bool enabled) =>
+      _host(viewId).setLoop(enabled);
 
   @override
   Future<void> dispose(int viewId) async {

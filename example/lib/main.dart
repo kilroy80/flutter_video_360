@@ -18,6 +18,7 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   Video360Controller? controller;
+  bool loop = false;
   final progress = ValueNotifier<Video360PlayInfo?>(null);
 
   @override
@@ -51,9 +52,10 @@ class _MyAppState extends State<MyApp> {
             children: [
               Video360View(
                 url: 'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+                autoPlay: true,
+                loop: loop,
                 onVideo360ViewCreated: (value) {
                   setState(() => controller = value);
-                  value.play();
                 },
                 onPlayInfo: (info) => progress.value = info,
               ),
@@ -95,16 +97,25 @@ class _MyAppState extends State<MyApp> {
                             size: 34,
                           ),
                           const SizedBox(width: 8),
-                          const Text(
-                            '360° VIDEO',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.6,
+                          const Expanded(
+                            child: Text(
+                              '360° VIDEO',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.6,
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          IconButton(
+                            tooltip: loop ? 'Disable loop' : 'Enable loop',
+                            icon: const Icon(Icons.repeat_rounded),
+                            color: loop ? _mint : Colors.white,
+                            onPressed: () => setState(() => loop = !loop),
+                          ),
                           PopupMenuButton<int>(
                             tooltip: 'Playback options',
                             icon: const Icon(

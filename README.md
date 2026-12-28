@@ -59,18 +59,32 @@ Import the plugin.
 import 'package:video_360/video_360.dart';
 ```
 
-Set `videoUrl` to your 360° video URL. This example starts playback as soon as the controller is ready and loops the video. Omit `isRepeat` to play it once.
+Set `videoUrl` to your 360° video URL. This example starts playback as soon as the controller is ready and loops the video. Omit `loop` to play it once.
 
 ```dart
 Video360View(
   url: videoUrl,
-  isRepeat: true,
-  onVideo360ViewCreated: (controller) => controller.play(),
+  autoPlay: true,
+  loop: true,
+  onVideo360ViewCreated: (controller) => debugPrint('Player ready'),
   onPlayInfo: (info) {
     debugPrint('${info.duration} / ${info.total} ms');
   },
 )
 ```
+
+### Video360View parameters
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `url` | `String?` | No | `null` | Video URL. Changing it loads a new video. |
+| `autoPlay` | `bool` | No | `false` | Start playback when the initial or replacement URL loads. |
+| `loop` | `bool` | No | `false` | Replay at the end. Changing this setting preserves the current position. |
+| `onVideo360ViewCreated` | `Video360ViewCreatedCallback` | Yes | — | Receives the `Video360Controller` when the native view is created. |
+| `onPlayInfo` | `Video360ControllerPlayInfo?` | No | `null` | Receives playback position, duration, and playing state. |
+| `useAndroidViewSurface` | `bool?` | No | `true` | Use `AndroidViewSurface` on Android. Ignored on iOS. |
+
+Changing `autoPlay` alone leaves the current video unchanged. Use `controller.play()` or `controller.stop()` to control it immediately.
 
 ### Playback lifecycle
 
@@ -82,7 +96,11 @@ sequenceDiagram
     App->>View: Build with a video URL
     View->>Player: Initialize playback
     View-->>App: onVideo360ViewCreated(controller)
-    App->>Player: controller.play()
+    alt autoPlay is true
+        View->>Player: Start playback after initialization
+    else Manual playback
+        App->>Player: controller.play()
+    end
     opt onPlayInfo is set
         Player-->>View: Playback state and position updates
         View-->>App: onPlayInfo(info)
@@ -101,6 +119,7 @@ All time values are in **milliseconds**. Use `jumpTo` for an absolute position a
 | --- | --- |
 | `controller.play()` | Start or resume playback. |
 | `controller.stop()` | Pause at the current position. |
+| `controller.setLoop(true)` | Enable looping without restarting playback. Pass `false` to disable it. |
 | `controller.reset()` | Return to the beginning. |
 | `controller.jumpTo(80000)` | Jump to 1 minute and 20 seconds from the start. |
 | `controller.seekTo(2000)` | Move forward 2 seconds. |
@@ -187,9 +206,10 @@ class _VideoPageState extends State<VideoPage> {
             Expanded(
               child: Video360View(
                 url: 'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+                autoPlay: true,
+                loop: true,
                 onVideo360ViewCreated: (player) {
                   controller = player;
-                  player.play();
                 },
                 onPlayInfo: (info) => progress.value = info,
               ),

@@ -15,10 +15,11 @@ class Video360Controller {
     this.url,
     this.width,
     this.height,
-    this.isRepeat,
+    this.autoPlay = false,
+    this._loop = false,
     this._onPlayInfo,
   }) {
-    init(url ?? '', width ?? 0.0, height ?? 0.0, isRepeat ?? false);
+    init(url ?? '', width ?? 0.0, height ?? 0.0, _loop, autoPlay: autoPlay);
   }
 
   /// Platform view identifier.
@@ -33,8 +34,15 @@ class Video360Controller {
   /// Initial viewport height.
   final double? height;
 
+  /// Initial automatic playback preference.
+  final bool autoPlay;
+
+  bool _loop;
+
   /// Whether playback repeats automatically when finished.
-  final bool? isRepeat;
+  bool get loop => _loop;
+
+  int _playbackRequest = 0;
   final _platform = Video360Platform.instance;
   Video360ControllerPlayInfo? _onPlayInfo;
 
@@ -64,11 +72,25 @@ class Video360Controller {
     String url,
     double width,
     double height,
-    bool isRepeat,
-  ) async {
+    bool loop, {
+    bool autoPlay = false,
+  }) async {
     if (_disposed) return;
-    await _platform.init(id, url, width, height, isRepeat);
+    final request = ++_playbackRequest;
+    _loop = loop;
+    await _platform.init(id, url, width, height, loop);
     updateCallback(_onPlayInfo);
+    // A later load or manual playback command takes precedence.
+    if (autoPlay && url.isNotEmpty && request == _playbackRequest) {
+      await play();
+    }
+  }
+
+  /// Changes repeat mode without seeking or reloading the video.
+  Future<void> setLoop(bool enabled) async {
+    if (_disposed) return;
+    await _platform.setLoop(id, enabled);
+    _loop = enabled;
   }
 
   /// Cancels playback subscriptions and releases native resources.
@@ -94,18 +116,21 @@ class Video360Controller {
   /// Starts or resumes video playback.
   Future<void> play() async {
     if (_disposed) return;
+    _playbackRequest++;
     await _platform.play(id);
   }
 
   /// Pauses or stops video playback.
   Future<void> stop() async {
     if (_disposed) return;
+    _playbackRequest++;
     await _platform.stop(id);
   }
 
   /// Resets the video player state.
   Future<void> reset() async {
     if (_disposed) return;
+    _playbackRequest++;
     await _platform.reset(id);
   }
 

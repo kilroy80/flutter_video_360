@@ -19,8 +19,24 @@ class FakePlatform extends Video360Platform {
     String url,
     double width,
     double height,
-    bool isRepeat,
-  ) => ready.future;
+    bool loop,
+  ) {
+    loads.add(loop);
+    return ready.future;
+  }
+
+  final loads = <bool>[];
+
+  @override
+  Future<void> play(int viewId) async => calls.add('play');
+
+  @override
+  Future<void> stop(int viewId) async => calls.add('stop');
+
+  @override
+  Future<void> setLoop(int viewId, bool enabled) async =>
+      calls.add('loop $enabled');
+
   @override
   Stream<Video360PlayInfo> watch(int viewId) {
     subscriptions++;
@@ -40,6 +56,46 @@ void main() {
   tearDown(() async {
     Video360Platform.instance = original;
     await fake.events.close();
+  });
+
+  test('defaults to manual playback and plays once', () async {
+    final controller = Video360Controller(id: 1, url: 'video');
+    fake.ready.complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(fake.loads, [false]);
+    expect(fake.calls, isEmpty);
+    await controller.dispose();
+  });
+
+  test(
+    'autoPlay waits for initialization and loop changes do not reload',
+    () async {
+      final controller = Video360Controller(
+        id: 1,
+        url: 'video',
+        autoPlay: true,
+        loop: true,
+      );
+      expect(fake.calls, isEmpty);
+      fake.ready.complete();
+      await Future<void>.delayed(Duration.zero);
+      await controller.setLoop(false);
+      expect(controller.loop, isFalse);
+      expect(fake.loads, [true]);
+      expect(fake.calls, ['play', 'loop false']);
+      await controller.init('next', 10, 20, false, autoPlay: true);
+      expect(fake.calls.last, 'play');
+      await controller.dispose();
+    },
+  );
+
+  test('stop while loading cancels pending autoPlay', () async {
+    final controller = Video360Controller(id: 1, url: 'video', autoPlay: true);
+    await controller.stop();
+    fake.ready.complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(fake.calls, ['stop']);
+    await controller.dispose();
   });
 
   testWidgets(

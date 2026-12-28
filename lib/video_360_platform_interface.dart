@@ -31,10 +31,14 @@ abstract class Video360Platform extends PlatformInterface {
     String url,
     double width,
     double height,
-    bool isRepeat,
+    bool loop,
   ) async {
     throw UnimplementedError('init() has not been implemented.');
   }
+
+  /// Update repeat mode without reloading the media source.
+  Future<void> setLoop(int viewId, bool enabled) =>
+      throw UnimplementedError('setLoop() has not been implemented.');
 
   Future<void> dispose(int viewId) async {
     throw UnimplementedError('dispose() has not been implemented.');

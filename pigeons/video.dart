@@ -18,6 +18,7 @@ class Playback {
 @HostApi()
 abstract class VideoHost {
   void initialize(String url, double width, double height, bool repeatVideo);
+  void setLoop(bool enabled);
   void dispose();
   void play();
   void stop();

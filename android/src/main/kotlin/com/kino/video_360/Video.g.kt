@@ -593,6 +593,7 @@ private open class VideoPigeonCodec : StandardMessageCodec() {
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface VideoHost {
   fun initialize(url: String, width: Double, height: Double, repeatVideo: Boolean)
+  fun setLoop(enabled: Boolean)
   fun dispose()
   fun play()
   fun stop()
@@ -625,6 +626,24 @@ interface VideoHost {
             val repeatVideoArg = args[3] as Boolean
             val wrapped: List<Any?> = try {
               api.initialize(urlArg, widthArg, heightArg, repeatVideoArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              VideoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.setLoop$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val enabledArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              api.setLoop(enabledArg)
               listOf(null)
             } catch (exception: Throwable) {
               VideoPigeonUtils.wrapError(exception)

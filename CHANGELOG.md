@@ -3,7 +3,9 @@
 * Require Flutter 3.47.0, Dart 3.13.0, and Android API 24 or later.
 * Update : Upgrade AndroidX Media3 to 1.11.2.
 * Refactor : Replace MethodChannel calls and playback polling with Pigeon 31.1.0 and per-view playback streams.
-* Feat : Apply changes to `url`, `isRepeat`, and `onPlayInfo` when `Video360View` rebuilds.
+* **Breaking**: Replace `isRepeat` with `loop` on `Video360View` and `Video360Controller`.
+* Add `autoPlay` and `controller.setLoop(bool)`. Both automatic playback and looping default to off.
+* Apply changes to `url`, `loop`, and `onPlayInfo` when `Video360View` rebuilds.
 * Fix : Cancel playback subscriptions and release native resources when a view is replaced or removed.
 * Fix : Reuse ExoPlayer when changing videos or resetting playback on Android, and allow pausing while buffering.
 * Fix : Prevent oversized Metal textures in portrait mode on iOS and adjust the camera field of view when the player resizes.

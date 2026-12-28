@@ -19,7 +19,8 @@ class Video360View extends StatefulWidget {
     super.key,
     required this.onVideo360ViewCreated,
     this.url,
-    this.isRepeat = false,
+    this.autoPlay = false,
+    this.loop = false,
     this.useAndroidViewSurface = true,
     this.onPlayInfo,
   });
@@ -30,8 +31,11 @@ class Video360View extends StatefulWidget {
   /// URL of the 360-degree video to play.
   final String? url;
 
-  /// Whether playback repeats automatically when the video ends.
-  final bool? isRepeat;
+  /// Start playback when the initial URL or a replacement URL loads.
+  final bool autoPlay;
+
+  /// Repeat the video when it ends. Changes preserve the playback position.
+  final bool loop;
 
   /// Whether to use `AndroidViewSurface` for hybrid composition on Android.
   final bool? useAndroidViewSurface;
@@ -57,14 +61,17 @@ class _Video360ViewState extends State<Video360View> {
   void didUpdateWidget(Video360View oldWidget) {
     super.didUpdateWidget(oldWidget);
     controller?.updateCallback(widget.onPlayInfo);
-    if (widget.url != oldWidget.url || widget.isRepeat != oldWidget.isRepeat) {
+    if (widget.url != oldWidget.url) {
       final size = _viewportSize;
       controller?.init(
         widget.url ?? '',
         size.width,
         size.height,
-        widget.isRepeat ?? false,
+        widget.loop,
+        autoPlay: widget.autoPlay,
       );
+    } else if (widget.loop != oldWidget.loop) {
+      controller?.setLoop(widget.loop);
     }
   }
 
@@ -123,7 +130,8 @@ class _Video360ViewState extends State<Video360View> {
       url: widget.url,
       width: size.width,
       height: size.height,
-      isRepeat: widget.isRepeat,
+      loop: widget.loop,
+      autoPlay: widget.autoPlay,
       onPlayInfo: widget.onPlayInfo,
     );
 

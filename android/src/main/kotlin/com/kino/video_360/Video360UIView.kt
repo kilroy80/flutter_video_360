@@ -35,7 +35,7 @@ class Video360UIView : FrameLayout, Player.Listener {
     private var player: ExoPlayer? = null
     private var videoUrl = ""
     private var isAutoPlay = false
-    private var isRepeat = false
+    private var loop = false
 
     private lateinit var bandwidthMeter: DefaultBandwidthMeter
 
@@ -98,7 +98,7 @@ class Video360UIView : FrameLayout, Player.Listener {
     fun setupData(url: String, autoPlay: Boolean, repeat: Boolean) {
         videoUrl = url
         isAutoPlay = autoPlay
-        isRepeat = repeat
+        loop = repeat
     }
 
     fun initializePlayer(url: String, autoPlay: Boolean, repeat: Boolean) {
@@ -117,9 +117,14 @@ class Video360UIView : FrameLayout, Player.Listener {
             vrPlayer.bind(it)
         }
         current.playWhenReady = autoPlay
-        current.repeatMode = if (repeat) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+        setLoop(repeat)
         current.setMediaSource(source)
         current.prepare()
+    }
+
+    fun setLoop(enabled: Boolean) {
+        loop = enabled
+        player?.repeatMode = if (enabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
 
     fun releasePlayer() {
@@ -137,7 +142,7 @@ class Video360UIView : FrameLayout, Player.Listener {
 
     fun onStart() {
         if (player == null && videoUrl.isNotBlank()) {
-            initializePlayer(videoUrl, isAutoPlay, isRepeat)
+            initializePlayer(videoUrl, isAutoPlay, loop)
         }
     }
 

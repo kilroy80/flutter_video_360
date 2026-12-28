@@ -627,6 +627,7 @@ class VideoPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol VideoHost {
   func initialize(url: String, width: Double, height: Double, repeatVideo: Bool) throws
+  func setLoop(enabled: Bool) throws
   func dispose() throws
   func play() throws
   func stop() throws
@@ -662,6 +663,21 @@ class VideoHostSetup {
       }
     } else {
       initializeChannel.setMessageHandler(nil)
+    }
+    let setLoopChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.setLoop\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setLoopChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let enabledArg = args[0] as! Bool
+        do {
+          try api.setLoop(enabled: enabledArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setLoopChannel.setMessageHandler(nil)
     }
     let disposeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.dispose\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {

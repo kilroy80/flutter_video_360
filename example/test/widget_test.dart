@@ -18,6 +18,11 @@ void main() {
         ),
         findsOneWidget,
       );
+      await tester.tap(find.byTooltip('Enable loop'));
+      await tester.pump();
+      expect(find.byTooltip('Disable loop'), findsOneWidget);
+      await tester.tap(find.byTooltip('Disable loop'));
+      await tester.pump();
       expect(tester.takeException(), isNull);
     }
   });
