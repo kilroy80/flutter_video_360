@@ -2,7 +2,7 @@
 
 Play equirectangular 360° videos in Flutter. Drag to look around, or move your phone to change the viewing direction. Use `WebUri` for a video served over the network and `FileUri` for a video stored on a mobile device.
 
-[Quick start](#quick-start) · [Local files](#local-files-on-android-and-ios) · [Controls](#playback-controls) · [Web setup](#web-setup) · [Example app](example/lib/main.dart)
+[Quick start](#quick-start) · [Local files](#local-files-on-android-and-ios) · [Controls](#playback-controls) · [Web setup](#web-setup) · [Full sample](#full-sample) · [Example app](example/lib/main.dart)
 
 ## Supported features
 
@@ -25,7 +25,7 @@ Use Flutter 3.47.0 or later with Dart 3.13.0 or later in the 3.x series. Target 
 flutter pub add video_360
 ```
 
-Import the package and place the view in a widget with a bounded size. This example uses the same HLS stream as the [example app](example/lib/main.dart).
+Import the package and place the view in a widget with a bounded size. For a complete screen with playback buttons, progress and rotation controls, see the [full sample](#full-sample).
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -142,3 +142,112 @@ Use **only `WebUri`** on the web. A path such as `WebUri('/videos/tour.mp4')` po
 - Request fullscreen from a user gesture. Both `portrait` and `system` exit fullscreen initiated by the plugin. Use `Video360Orientation.isWebFullscreen` and `Video360Orientation.webFullscreenChanges` to keep controls in sync when the user presses Escape.
 
 Run the [example app](example/lib/main.dart) from the `example/` directory with `flutter run` on mobile or `flutter run -d chrome` on the web.
+
+## Full sample
+
+Run `flutter pub add material_ui`, then paste this self-contained example into `lib/main.dart`. It uses a single `Video360View` and a `ValueListenableBuilder` so only the time display rebuilds when playback progress changes.
+
+```dart
+import 'package:material_ui/material_ui.dart';
+import 'package:video_360/video_360.dart';
+
+void main() {
+  runApp(const MaterialApp(home: VideoPage()));
+}
+
+class VideoPage extends StatefulWidget {
+  const VideoPage({super.key});
+
+  @override
+  State<VideoPage> createState() => _VideoPageState();
+}
+
+class _VideoPageState extends State<VideoPage> {
+  Video360Controller? controller;
+  final progress = ValueNotifier<Video360PlayInfo?>(null);
+
+  @override
+  void dispose() {
+    Video360Orientation.system.apply();
+    progress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('360° Video'),
+        actions: [
+          IconButton(
+            tooltip: landscape ? 'Switch to portrait' : 'Switch to landscape',
+            icon: Icon(landscape ? Icons.fullscreen_exit : Icons.fullscreen),
+            onPressed: () {
+              if (landscape) {
+                controller?.setOrientation(Video360Orientation.portrait);
+              } else {
+                controller?.setOrientation(Video360Orientation.landscape);
+              }
+            },
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Video360View(
+                source: const WebUri('https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8'),
+                autoPlay: true,
+                loop: true,
+                onVideo360ViewCreated: (player) {
+                  controller = player;
+                },
+                onPlayInfo: (info) => progress.value = info,
+              ),
+            ),
+            ValueListenableBuilder<Video360PlayInfo?>(
+              valueListenable: progress,
+              builder: (context, info, child) {
+                final position = (info?.duration ?? 0) ~/ 1000;
+                final length = (info?.total ?? 0) ~/ 1000;
+                return Text('$position / $length s');
+              },
+            ),
+            Wrap(
+              children: [
+                TextButton(
+                  onPressed: () => controller?.play(),
+                  child: const Text('Play'),
+                ),
+                TextButton(
+                  onPressed: () => controller?.stop(),
+                  child: const Text('Pause'),
+                ),
+                TextButton(
+                  onPressed: () => controller?.reset(),
+                  child: const Text('Reset'),
+                ),
+                TextButton(
+                  onPressed: () => controller?.jumpTo(80000),
+                  child: const Text('Go to 1:20'),
+                ),
+                TextButton(
+                  onPressed: () => controller?.seekTo(-2000),
+                  child: const Text('-2 s'),
+                ),
+                TextButton(
+                  onPressed: () => controller?.seekTo(2000),
+                  child: const Text('+2 s'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+```
