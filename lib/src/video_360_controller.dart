@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:video_360/src/video_360_play_info.dart';
 import 'package:video_360/video_360_platform_interface.dart';
 
+/// Callback invoked when updated playback information is received.
 typedef Video360ControllerPlayInfo = void Function(Video360PlayInfo playInfo);
 
+/// Controls a [Video360View] instance and streams playback updates.
 class Video360Controller {
+  /// Creates a controller bound to the native platform view with [id].
   Video360Controller({
     required this.id,
     this.url,
@@ -17,17 +20,31 @@ class Video360Controller {
     init(url ?? '', width ?? 0.0, height ?? 0.0, isRepeat ?? false);
   }
 
+  /// Platform view identifier.
   final int id;
+
+  /// Initial video URL passed to the player.
   final String? url;
+
+  /// Initial viewport width.
   final double? width;
+
+  /// Initial viewport height.
   final double? height;
+
+  /// Whether playback repeats automatically when finished.
   final bool? isRepeat;
   final _platform = Video360Platform.instance;
   Video360ControllerPlayInfo? _onPlayInfo;
+
+  /// Current callback for receiving [Video360PlayInfo] updates.
   Video360ControllerPlayInfo? get onPlayInfo => _onPlayInfo;
+
+  /// Active subscription receiving playback updates from the platform.
   StreamSubscription<Video360PlayInfo>? playInfoStream;
   bool _disposed = false;
 
+  /// Replaces the playback info [callback] and manages the native subscription.
   void updateCallback(Video360ControllerPlayInfo? callback) {
     if (_disposed) return;
     _onPlayInfo = callback;
@@ -41,6 +58,7 @@ class Video360Controller {
     }
   }
 
+  /// Initializes or reloads the native player with the given video settings.
   Future<void> init(
     String url,
     double width,
@@ -52,6 +70,7 @@ class Video360Controller {
     updateCallback(_onPlayInfo);
   }
 
+  /// Cancels playback subscriptions and releases native resources.
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
@@ -65,46 +84,55 @@ class Video360Controller {
     }
   }
 
+  /// Starts or resumes video playback.
   Future<void> play() async {
     if (_disposed) return;
     await _platform.play(id);
   }
 
+  /// Pauses or stops video playback.
   Future<void> stop() async {
     if (_disposed) return;
     await _platform.stop(id);
   }
 
+  /// Resets the video player state.
   Future<void> reset() async {
     if (_disposed) return;
     await _platform.reset(id);
   }
 
+  /// Jumps playback directly to [millisecond].
   Future<void> jumpTo(double millisecond) async {
     if (_disposed) return;
     await _platform.jumpTo(id, millisecond);
   }
 
+  /// Seeks playback relative to or at [millisecond].
   Future<void> seekTo(double millisecond) async {
     if (_disposed) return;
     await _platform.seekTo(id, millisecond);
   }
 
+  /// Sends pan gesture updates to rotate the 360-degree viewport.
   Future<void> onPanUpdate(bool isStart, double x, double y) async {
     if (_disposed) return;
     await _platform.onPanUpdate(id, isStart, x, y);
   }
 
+  /// Returns whether the video is currently playing.
   Future<bool> isPlaying() async {
     if (_disposed) return false;
     return await _platform.isPlaying(id);
   }
 
+  /// Returns the current playback position in milliseconds.
   Future<int> getCurrentPosition() async {
     if (_disposed) return 0;
     return await _platform.getCurrentPosition(id);
   }
 
+  /// Returns the total video duration in milliseconds.
   Future<int> getDuration() async {
     if (_disposed) return 0;
     return await _platform.getDuration(id);

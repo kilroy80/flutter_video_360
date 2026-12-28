@@ -3,15 +3,11 @@ import 'package:video_360/video_360.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MaterialApp(
-    home: MyApp(),
-  ));
+  runApp(const MaterialApp(home: MyApp()));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({
-    super.key,
-  });
+  const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -31,9 +27,7 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Video 360 Plugin example app'),
-      ),
+      appBar: AppBar(title: const Text('Video 360 Plugin example app')),
       body: Stack(
         children: [
           Center(
@@ -41,8 +35,7 @@ class _MyAppState extends State<MyApp> {
               width: MediaQuery.of(context).size.width,
               height: MediaQuery.of(context).size.height,
               child: Video360View(
-                url:
-                    'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+                url: 'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
                 onVideo360ViewCreated: _onVideo360ViewCreated,
                 onPlayInfo: (info) => progress.value = info,
               ),
@@ -107,12 +100,13 @@ class _MyAppState extends State<MyApp> {
                       child: ValueListenableBuilder<Video360PlayInfo?>(
                         valueListenable: progress,
                         builder: (_, info, child) => Text(
-                            '${info?.duration ?? 0} / ${info?.total ?? 0}'),
+                          '${info?.duration ?? 0} / ${info?.total ?? 0}',
+                        ),
                       ),
                     ),
                   ),
                 ],
-              )
+              ),
             ],
           ),
         ],

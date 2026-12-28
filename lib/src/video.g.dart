@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-    List<Object?>? replyList,
-    String channelName, {
-    required bool isNullValid,
+  List<Object?>? replyList,
+  String channelName, {
+  required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -34,7 +34,6 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
-
 class _PigeonStreamSubscriptionHandler {
   _PigeonStreamSubscriptionHandler({
     required this.onData,
@@ -55,8 +54,8 @@ class _PigeonChannelStreamRouter {
   static const int _doneFrameKind = 2;
 
   static int _nextSubscriptionId = 0;
-  static final Map<(BinaryMessenger, String), _PigeonChannelStreamRouter> _routers =
-      <(BinaryMessenger, String), _PigeonChannelStreamRouter>{};
+  static final Map<(BinaryMessenger, String), _PigeonChannelStreamRouter>
+  _routers = <(BinaryMessenger, String), _PigeonChannelStreamRouter>{};
 
   final BasicMessageChannel<Object?> channel;
   final Map<int, _PigeonStreamSubscriptionHandler> _subscriptions =
@@ -99,7 +98,9 @@ class _PigeonChannelStreamRouter {
     (BinaryMessenger, String) key,
     int subscriptionId,
   ) {
-    final _PigeonStreamSubscriptionHandler? handler = _subscriptions.remove(subscriptionId);
+    final _PigeonStreamSubscriptionHandler? handler = _subscriptions.remove(
+      subscriptionId,
+    );
     if (_subscriptions.isEmpty) {
       _routers.remove(key);
       channel.setMessageHandler(null);
@@ -114,18 +115,15 @@ class _PigeonChannelStreamRouter {
       final int kind = frame[1]! as int;
       switch (kind) {
         case _dataFrameKind:
-          final _PigeonStreamSubscriptionHandler? handler = _subscriptions[subscriptionId];
+          final _PigeonStreamSubscriptionHandler? handler =
+              _subscriptions[subscriptionId];
           handler?.onData(frame[2]);
         case _errorFrameKind:
           final _PigeonStreamSubscriptionHandler? handler = _removeSubscription(
             key,
             subscriptionId,
           );
-          handler?.onError(
-            frame[2]! as String,
-            frame[3] as String?,
-            frame[4],
-          );
+          handler?.onError(frame[2]! as String, frame[3] as String?, frame[4]);
         case _doneFrameKind:
           final _PigeonStreamSubscriptionHandler? handler = _removeSubscription(
             key,
@@ -146,11 +144,12 @@ Stream<T> _pigeonChannelStream<T>({
   required T Function(Object? event) decodeEvent,
 }) {
   final String eventsChannelName = '$controlChannelName.events';
-  final BasicMessageChannel<Object?> controlChannel = BasicMessageChannel<Object?>(
-    controlChannelName,
-    codec,
-    binaryMessenger: binaryMessenger,
-  );
+  final BasicMessageChannel<Object?> controlChannel =
+      BasicMessageChannel<Object?>(
+        controlChannelName,
+        codec,
+        binaryMessenger: binaryMessenger,
+      );
   late final StreamController<T> controller;
   int? subscriptionId;
   bool terminatedFromHost = false;
@@ -177,7 +176,11 @@ Stream<T> _pigeonChannelStream<T>({
               terminatedFromHost = true;
               if (!controller.isClosed) {
                 controller.addError(
-                  PlatformException(code: code, message: message, details: details),
+                  PlatformException(
+                    code: code,
+                    message: message,
+                    details: details,
+                  ),
                 );
                 unawaited(controller.close());
               }
@@ -192,16 +195,19 @@ Stream<T> _pigeonChannelStream<T>({
         );
         id = registeredId;
         subscriptionId = registeredId;
-        final List<Object?>? replyList =
-            await controlChannel.send(<Object?>['listen', registeredId, ...arguments])
-                as List<Object?>?;
+        final List<Object?>? replyList = await controlChannel.send(<Object?>[
+          'listen',
+          registeredId,
+          ...arguments,
+        ]) as List<Object?>?;
         _extractReplyValueOrThrow(
           replyList,
           controlChannelName,
           isNullValid: true,
         );
       } catch (e, st) {
-        final bool wasActive = id == null ||
+        final bool wasActive =
+            id == null ||
             _PigeonChannelStreamRouter.unregister(
               eventsChannelName: eventsChannelName,
               binaryMessenger: controlChannel.binaryMessenger,
@@ -251,8 +257,9 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed
-            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
+        a.indexed.every(
+          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
+        );
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -301,7 +308,6 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-
 class Playback {
   Playback({
     required this.position,
@@ -316,15 +322,12 @@ class Playback {
   bool playing;
 
   List<Object?> _toList() {
-    return <Object?>[
-      position,
-      duration,
-      playing,
-    ];
+    return <Object?>[position, duration, playing];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static Playback decode(Object result) {
     result as List<Object?>;
@@ -344,7 +347,9 @@ class Playback {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(position, other.position) && _deepEquals(duration, other.duration) && _deepEquals(playing, other.playing);
+    return _deepEquals(position, other.position) &&
+        _deepEquals(duration, other.duration) &&
+        _deepEquals(playing, other.playing);
   }
 
   @override
@@ -357,7 +362,6 @@ class Playback {
   }
 }
 
-
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -365,7 +369,7 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is Playback) {
+    } else if (value is Playback) {
       buffer.putUint8(129);
       writeValue(buffer, value.encode());
     } else {
@@ -389,37 +393,45 @@ class VideoHost {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   VideoHost({
-      BinaryMessenger? binaryMessenger, 
-      String messageChannelSuffix = '', 
-      })
-      : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-
-  Future<void> initialize(String url, double width, double height, bool repeatVideo) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.video_360.VideoHost.initialize$pigeonVar_messageChannelSuffix';
+  Future<void> initialize(
+    String url,
+    double width,
+    double height,
+    bool repeatVideo,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.VideoHost.initialize$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[url, width, height, repeatVideo]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[url, width, height, repeatVideo],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> dispose() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.video_360.VideoHost.dispose$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.VideoHost.dispose$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -428,15 +440,15 @@ class VideoHost {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> play() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.video_360.VideoHost.play$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.VideoHost.play$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -445,15 +457,15 @@ class VideoHost {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> stop() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.video_360.VideoHost.stop$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.VideoHost.stop$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -462,15 +474,15 @@ class VideoHost {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> reset() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.video_360.VideoHost.reset$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.VideoHost.reset$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -479,66 +491,72 @@ class VideoHost {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> jumpTo(double milliseconds) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.video_360.VideoHost.jumpTo$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.VideoHost.jumpTo$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[milliseconds]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[milliseconds],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> seekTo(double milliseconds) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.video_360.VideoHost.seekTo$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.VideoHost.seekTo$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[milliseconds]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[milliseconds],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> pan(bool start, double x, double y) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.video_360.VideoHost.pan$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.VideoHost.pan$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[start, x, y]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[start, x, y],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<Playback> snapshot() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.video_360.VideoHost.snapshot$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.VideoHost.snapshot$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -547,16 +565,16 @@ class VideoHost {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as Playback;
   }
 
   Stream<Playback> playbackEvents() {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.video_360.VideoHost.playbackEvents$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.VideoHost.playbackEvents$pigeonVar_messageChannelSuffix';
     return _pigeonChannelStream<Playback>(
       controlChannelName: pigeonVar_channelName,
       codec: pigeonChannelCodec,

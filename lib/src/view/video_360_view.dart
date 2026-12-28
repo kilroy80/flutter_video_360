@@ -7,10 +7,14 @@ import 'package:video_360/src/video_360_controller.dart';
 import 'package:video_360/src/view/video_360_android_view.dart';
 import 'package:video_360/src/view/video_360_ios_view.dart';
 
-typedef Video360ViewCreatedCallback =
-    void Function(Video360Controller controller);
+/// Callback invoked when the underlying [Video360View] platform view is created.
+typedef Video360ViewCreatedCallback = void Function(
+  Video360Controller controller,
+);
 
+/// Widget that embeds a native 360-degree video player on Android and iOS.
 class Video360View extends StatefulWidget {
+  /// Creates a [Video360View].
   const Video360View({
     super.key,
     required this.onVideo360ViewCreated,
@@ -20,10 +24,19 @@ class Video360View extends StatefulWidget {
     this.onPlayInfo,
   });
 
+  /// Called with a [Video360Controller] once the native view is ready.
   final Video360ViewCreatedCallback onVideo360ViewCreated;
+
+  /// URL of the 360-degree video to play.
   final String? url;
+
+  /// Whether playback repeats automatically when the video ends.
   final bool? isRepeat;
+
+  /// Whether to use `AndroidViewSurface` for hybrid composition on Android.
   final bool? useAndroidViewSurface;
+
+  /// Optional callback invoked when playback state changes.
   final Video360ControllerPlayInfo? onPlayInfo;
 
   @override

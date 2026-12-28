@@ -1,4 +1,5 @@
-library video_360;
+/// A Flutter plugin for playing 360-degree videos on Android and iOS.
+library;
 
 export 'package:video_360/src/video_360_play_info.dart';
 export 'package:video_360/src/video_360_controller.dart';
