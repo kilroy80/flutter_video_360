@@ -25,9 +25,11 @@ class Video360Controller {
     if (source != null && url != null) {
       throw ArgumentError('Provide only one video source.');
     }
+    final initialSource = source ?? (url == null ? null : WebUri(url));
+    initialSource?.checkSupported();
     unawaited(
       load(
-        source: source ?? (url == null ? null : WebUri(url)),
+        source: initialSource,
         autoPlay: autoPlay,
         loop: loop,
         useSensor: useSensor,
@@ -109,6 +111,7 @@ class Video360Controller {
     double? height,
   }) async {
     if (_disposed) return;
+    source?.checkSupported();
     _source = source;
     _autoPlay = autoPlay;
     _loop = loop ?? _loop;

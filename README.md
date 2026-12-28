@@ -91,6 +91,8 @@ The app handles downloads and file access. Keep the file available during playba
 
 ### Web playback
 
+Use `WebUri` on the web, including for files hosted by your own web server (for example, `WebUri('/videos/tour.mp4')`). Browser playback rejects `FileUri` and device-only `file:` or `content:` URLs with `UnsupportedError`.
+
 Run `flutter run -d chrome` from `example/`. Use the same widget and controller for equirectangular MP4 and HLS (`.m3u8`) video. Drag with a mouse or finger to pan.
 
 - For cross-origin playback, enable CORS on the video server, including HLS playlists, segments, and keys. Serve HTTPS media from HTTPS pages.

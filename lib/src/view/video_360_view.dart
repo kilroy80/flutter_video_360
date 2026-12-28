@@ -88,6 +88,7 @@ class _Video360ViewState extends State<Video360View> {
   @override
   void didUpdateWidget(Video360View oldWidget) {
     super.didUpdateWidget(oldWidget);
+    widget.source?.checkSupported();
     controller?.updateCallback(widget.onPlayInfo);
     final sensorChanged = widget.useSensor != oldWidget.useSensor;
     if (widget.source != oldWidget.source) {
@@ -115,6 +116,7 @@ class _Video360ViewState extends State<Video360View> {
 
   @override
   Widget build(BuildContext context) {
+    widget.source?.checkSupported();
     if (kIsWeb) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,

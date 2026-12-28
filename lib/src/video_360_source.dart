@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 /// A video location for a 360-degree player.
 sealed class Video360Source {
   const Video360Source(this.value);
@@ -7,6 +9,20 @@ sealed class Video360Source {
 
   /// Location passed to the platform player.
   String get location;
+
+  /// Reject device-only sources before changing an existing web player.
+  void checkSupported() {
+    if (!kIsWeb) return;
+    if (this is FileUri ||
+        RegExp(
+          r'^(file|content):',
+          caseSensitive: false,
+        ).hasMatch(value.trimLeft())) {
+      throw UnsupportedError(
+        'Web playback requires a WebUri served by a web server.',
+      );
+    }
+  }
 
   // Rebuilding a widget with an equivalent source must not restart playback.
   @override
