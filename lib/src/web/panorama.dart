@@ -130,6 +130,9 @@ class Panorama {
   void _render(double time) {
     _animation = null;
     if (_disposed || gl.isContextLost()) return;
+    // Resizing or clearing the canvas during a seek flashes a blank frame.
+    // The seeked/loadeddata events request a redraw once a frame is available.
+    if (video.seeking) return;
     final width = canvas.clientWidth;
     final height = canvas.clientHeight;
     final longest = math.max(width, height);

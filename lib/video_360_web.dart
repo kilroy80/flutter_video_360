@@ -131,6 +131,10 @@ class _Player {
     ]) {
       _listeners.add(
         stream.listen((event) {
+          if (event.type == 'error' ||
+              (event.type == 'seeked' && !video.seeking)) {
+            _seekTarget = null;
+          }
           if (event.type == 'error') {
             debugPrint(
               'video_360: ${video.error?.message ?? "Video unavailable"}',
@@ -155,7 +159,9 @@ class _Player {
   bool _wantsPlay = false;
   bool _ready = false;
 
-  int get position => (video.currentTime * 1000).round();
+  // The browser can still report the previous time while decoding a seek.
+  int? _seekTarget;
+  int get position => _seekTarget ?? (video.currentTime * 1000).round();
   int get total =>
       video.duration.isFinite ? (video.duration * 1000).round() : 0;
   bool get playing => !video.paused && !video.ended;
@@ -170,6 +176,7 @@ class _Player {
 
   void _clear() {
     _generation++;
+    _seekTarget = null;
     _ready = false;
     pause();
     _hls?.destroy();
@@ -232,7 +239,11 @@ class _Player {
 
   void seek(double ms) {
     if (!ms.isFinite || !_ready) return;
-    video.currentTime = ms.clamp(0, total > 0 ? total : double.infinity) / 1000;
+    final target = ms.clamp(0, total > 0 ? total : double.infinity);
+    video.currentTime = target / 1000;
+    _seekTarget = video.seeking ? target.round() : null;
+    // Update the slider before its drag preview is replaced on the next frame.
+    _publish();
   }
 
   void dispose() {
