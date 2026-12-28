@@ -1,8 +1,8 @@
 # video_360
 
-Play 360° videos in Flutter on Android and iOS. Drag the video or move your device to look around.
+Play 360° videos in Flutter on Android, iOS, and the web. Drag to look around on any platform. Android and iOS also support device motion.
 
-[Installation](#installation) · [Quick start](#how-to-use) · [Playback controls](#playback-controls) · [Sample code](#sample-code)
+[Installation](#installation) · [Quick start](#how-to-use) · [Web playback](#web-playback) · [Playback controls](#playback-controls) · [Sample code](#sample-code)
 
 ## Notice
 
@@ -20,10 +20,11 @@ For example, use `video_360: 0.0.11` with Flutter 3.24 and Dart 3.5. For Flutter
 
 Add a `Video360View` to display the video. Use its `Video360Controller` to control playback and the optional `onPlayInfo` callback to update your UI.
 
-| Platform | Native player | 360° rendering |
+| Platform | Player | 360° rendering |
 | --- | --- | --- |
 | Android | [AndroidX Media3](https://github.com/androidx/media) ExoPlayer 1.11.2 | Media3 spherical renderer (OpenGL ES) |
 | iOS | AVPlayer | SceneKit with a bundled version of [Swifty360Player](https://github.com/abdullahselek/Swifty360Player) based on 0.2.7 |
+| Web | HTML video with native HLS or [hls.js](https://github.com/video-dev/hls.js) | WebGL 2 |
 
 ## Requirements
 
@@ -33,6 +34,7 @@ For `video_360` 1.0.0, use **Flutter 3.47.0 or later** with **Dart 3.13 or later
 | --- | --- |
 | Android | Android 7.0 (API 24) |
 | iOS | iOS 15.0 |
+| Web | WebGL 2 and a browser decoder for the source codec |
 
 ## Installation
 
@@ -71,6 +73,15 @@ Video360View(
 )
 ```
 
+### Web playback
+
+Run `flutter run -d chrome` from `example/`. Use the same widget and controller for equirectangular MP4 and HLS (`.m3u8`) video. Drag with a mouse or finger to pan.
+
+- For cross-origin playback, enable CORS on the video server, including HLS playlists, segments, and keys. Serve HTTPS media from HTTPS pages.
+- Browsers can block automatic playback with audio. Provide a Play button that calls `controller.play()` on a user gesture.
+- MP4 and native HLS playback do not load any external scripts. For HLS on browsers without native support, the plugin uses Media Source Extensions and loads [hls.js light 1.7.5](https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs) from jsDelivr on demand. No script tag is required. If your site uses a Content Security Policy, allow `https://cdn.jsdelivr.net` in `script-src`.
+- Request landscape from a user gesture to enter browser fullscreen. Orientation locking depends on browser support. Portrait and system exit fullscreen initiated by the plugin. Use `Video360Orientation.isWebFullscreen` and `Video360Orientation.webFullscreenChanges` to keep controls in sync with Escape.
+
 ### Video360View parameters
 
 | Parameter | Type | Required | Default | Description |
@@ -78,9 +89,9 @@ Video360View(
 | `url` | `String?` | No | `null` | Video URL. Changing it loads a new video. |
 | `autoPlay` | `bool` | No | `false` | Start playback when the initial or replacement URL loads. |
 | `loop` | `bool` | No | `false` | Replay at the end. Changing this setting preserves the current position. |
-| `onVideo360ViewCreated` | `Video360ViewCreatedCallback` | Yes | — | Receives the `Video360Controller` when the native view is created. |
+| `onVideo360ViewCreated` | `Video360ViewCreatedCallback` | Yes | — | Receives the `Video360Controller` when the player view is created. |
 | `onPlayInfo` | `Video360ControllerPlayInfo?` | No | `null` | Receives playback position, duration, and playing state. |
-| `useAndroidViewSurface` | `bool?` | No | `true` | Use `AndroidViewSurface` on Android. Ignored on iOS. |
+| `useAndroidViewSurface` | `bool?` | No | `true` | Use `AndroidViewSurface` on Android. Ignored on iOS and web. |
 
 Changing `autoPlay` alone leaves the current video unchanged. Use `controller.play()` or `controller.stop()` to control it immediately.
 
@@ -90,7 +101,7 @@ Changing `autoPlay` alone leaves the current video unchanged. Use `controller.pl
 sequenceDiagram
     participant App as Flutter app
     participant View as Video360View
-    participant Player as Native player
+    participant Player as Platform player
     App->>View: Build with a video URL
     View->>Player: Initialize playback
     View-->>App: onVideo360ViewCreated(controller)
@@ -130,7 +141,7 @@ Orientation changes affect the entire app window, including the controls. Enable
 
 **Playback after a reset or seek** depends on the platform.
 
-| Action | Android | iOS |
+| Action | Android and web | iOS |
 | --- | --- | --- |
 | `reset()` | Pauses at the beginning | Plays from the beginning |
 | `jumpTo()` or `seekTo()` | Keeps the current play or pause state | Starts or resumes playback |

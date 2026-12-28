@@ -12,7 +12,7 @@ typedef Video360ViewCreatedCallback = void Function(
   Video360Controller controller,
 );
 
-/// Widget that embeds a native 360-degree video player on Android and iOS.
+/// Widget that embeds a 360-degree video player on Android, iOS, and web.
 class Video360View extends StatefulWidget {
   /// Creates a [Video360View].
   const Video360View({
@@ -84,6 +84,17 @@ class _Video360ViewState extends State<Video360View> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (details) => _pan(true, details.localPosition),
+        onPanUpdate: (details) => _pan(false, details.localPosition),
+        child: HtmlElementView(
+          viewType: viewName,
+          onPlatformViewCreated: _onPlatformViewCreated,
+        ),
+      );
+    }
     if (defaultTargetPlatform == TargetPlatform.android) {
       return _createAndroidView();
     } else if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -92,20 +103,8 @@ class _Video360ViewState extends State<Video360View> {
           viewType: viewName,
           onPlatformViewCreated: _onPlatformViewCreated,
         ),
-        onPanStart: (details) {
-          controller?.onPanUpdate(
-            true,
-            details.localPosition.dx,
-            details.localPosition.dy,
-          );
-        },
-        onPanUpdate: (details) {
-          controller?.onPanUpdate(
-            false,
-            details.localPosition.dx,
-            details.localPosition.dy,
-          );
-        },
+        onPanStart: (details) => _pan(true, details.localPosition),
+        onPanUpdate: (details) => _pan(false, details.localPosition),
       );
     }
     return Center(
@@ -113,6 +112,10 @@ class _Video360ViewState extends State<Video360View> {
         '$defaultTargetPlatform is not supported by the video360_view plugin',
       ),
     );
+  }
+
+  void _pan(bool start, Offset point) {
+    controller?.onPanUpdate(start, point.dx, point.dy);
   }
 
   Future<void> _onPlatformViewCreated(int id) async {

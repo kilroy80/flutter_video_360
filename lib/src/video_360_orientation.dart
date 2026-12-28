@@ -1,4 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import 'fullscreen_stub.dart'
+    if (dart.library.js_interop) 'web/fullscreen.dart'
+    as browser;
 
 /// Requests a native orientation for the window containing the player.
 /// The OS may restrict rotation in multi-window mode.
@@ -19,5 +24,13 @@ enum Video360Orientation {
   final List<DeviceOrientation> _orientations;
 
   /// Completes when the request is sent. Observe MediaQuery for the new size.
-  Future<void> apply() => SystemChrome.setPreferredOrientations(_orientations);
+  Future<void> apply() => kIsWeb
+      ? browser.applyFullscreen(this == landscape)
+      : SystemChrome.setPreferredOrientations(_orientations);
+
+  /// Whether the browser is currently displaying the app in fullscreen.
+  static bool get isWebFullscreen => browser.isFullscreen;
+
+  /// Browser fullscreen changes, including exits triggered by Escape.
+  static Stream<bool> get webFullscreenChanges => browser.fullscreenChanges;
 }

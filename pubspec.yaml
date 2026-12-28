@@ -1,5 +1,5 @@
 name: video_360
-description: Simple video 360 degree player (Android - Exoplayer, iOS - Swifty360Player)
+description: A Flutter 360° video player for Android, iOS, and web with panorama controls, MP4, and HLS playback.
 version: 1.0.0
 homepage: https://github.com/kilroy80/flutter_video_360
 
@@ -10,6 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  web: ^1.1.1
   plugin_platform_interface: ^2.0.2
 
   material_ui: ^1.0.0
@@ -39,6 +42,9 @@ flutter:
   # adding or updating assets for this project.
   plugin:
     platforms:
+      web:
+        pluginClass: Video360Web
+        fileName: video_360_web.dart
       android:
         package: com.kino.video_360
         pluginClass: Video360Plugin

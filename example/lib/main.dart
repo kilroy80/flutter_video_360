@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_360/video_360.dart';
@@ -19,6 +20,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   Video360Controller? controller;
   bool loop = false;
+  final fullscreenChanges = Video360Orientation.webFullscreenChanges;
   final progress = ValueNotifier<Video360PlayInfo?>(null);
 
   @override
@@ -39,7 +41,7 @@ class _MyAppState extends State<MyApp> {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     return PopScope(
-      canPop: !landscape,
+      canPop: kIsWeb || !landscape,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && landscape) _rotate(false);
       },
@@ -142,11 +144,21 @@ class _MyAppState extends State<MyApp> {
                       const Spacer(),
                       ValueListenableBuilder<Video360PlayInfo?>(
                         valueListenable: progress,
-                        builder: (_, info, _) => _Controls(
-                          info: info,
-                          controller: controller,
-                          landscape: landscape,
-                          onRotate: () => _rotate(!landscape),
+                        builder: (_, info, _) => StreamBuilder<bool>(
+                          stream: fullscreenChanges,
+                          initialData: Video360Orientation.isWebFullscreen,
+                          builder: (_, snapshot) {
+                            final expanded = kIsWeb
+                                ? snapshot.data == true
+                                : landscape;
+                            return _Controls(
+                              info: info,
+                              controller: controller,
+                              landscape: landscape,
+                              expanded: expanded,
+                              onRotate: () => _rotate(!expanded),
+                            );
+                          },
                         ),
                       ),
                     ],
@@ -166,12 +178,14 @@ class _Controls extends StatefulWidget {
     required this.info,
     required this.controller,
     required this.landscape,
+    required this.expanded,
     required this.onRotate,
   });
 
   final Video360PlayInfo? info;
   final Video360Controller? controller;
   final bool landscape;
+  final bool expanded;
   final VoidCallback onRotate;
 
   @override
@@ -248,9 +262,9 @@ class _ControlsState extends State<_Controls> {
       onPressed: () => controller?.seekTo(2000),
     );
     final rotate = IconButton(
-      tooltip: widget.landscape ? 'Exit full screen' : 'Full screen',
+      tooltip: widget.expanded ? 'Exit full screen' : 'Full screen',
       icon: Icon(
-        widget.landscape
+        widget.expanded
             ? Icons.fullscreen_exit_rounded
             : Icons.fullscreen_rounded,
       ),

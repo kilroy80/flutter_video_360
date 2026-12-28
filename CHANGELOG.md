@@ -1,5 +1,6 @@
 ## 1.0.0
 
+* Add WebGL 2 playback on Flutter web with MP4, HLS, drag controls, and fullscreen.
 * Replay from the beginning when `play()` is called after a non-looping video ends.
 * Require Flutter 3.47.0, Dart 3.13.0, and Android API 24 or later.
 * Update : Upgrade AndroidX Media3 to 1.11.2.
