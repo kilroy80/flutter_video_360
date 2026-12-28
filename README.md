@@ -2,7 +2,7 @@
 
 Play equirectangular 360° videos in Flutter. Drag to look around, or move your phone to change the viewing direction. Use `WebUri` for network video, `AssetUri` for Flutter assets and `FileUri` for files on a mobile device.
 
-[Quick start](#quick-start) · [Flutter assets](#flutter-assets) · [Local files](#local-files-on-android-and-ios) · [Controls](#playback-controls) · [Web setup](#web-setup) · [Full sample](#full-sample) · [Example app](example/lib/main.dart)
+[Quick start](#quick-start) · [Flutter assets](#flutter-assets) · [Local files](#local-files-on-android-and-ios) · [Controls](#playback-controls) · [Orientation](#screen-orientation) · [Web setup](#web-setup) · [Full sample](#full-sample) · [Example app](example/lib/main.dart)
 
 ## Supported features
 
@@ -134,9 +134,34 @@ All positions and offsets are in **milliseconds**.
 | `seekTo(2000)` / `seekTo(-2000)` | Move forward or back two seconds. |
 | `setLoop(true)` | Enable repeat without reloading. |
 | `setUseSensor(true)` | Enable motion alongside touch on mobile. |
-| `setOrientation(Video360Orientation.landscape)` | Request landscape for the app window or fullscreen on the web. Use `portrait` for upright portrait and `system` to release the orientation lock. |
+| `setOrientation(Video360Orientation.landscape)` | Request landscape or browser fullscreen. See [Screen orientation](#screen-orientation). |
 
 On Android and web, seeking preserves the current play or pause state and `reset()` pauses at the beginning. On iOS, seeking and resetting start playback.
+
+### Screen orientation
+
+**To follow your app’s existing rotation settings, skip `setOrientation()`.** On Android and iOS, motion controls automatically follow the displayed screen orientation, even when you switch modes without turning the phone.
+
+The `Video360Orientation` enum controls the entire app window. A request from one player affects all views in that window.
+
+| Setting | Android and iOS | Web |
+| --- | --- | --- |
+| No call (default) | Keep the app’s current orientation settings. | Leave fullscreen unchanged. |
+| `Video360Orientation.portrait` | Request upright portrait. | Exit fullscreen started by the plugin. |
+| `Video360Orientation.landscape` | Request landscape in either direction. | Request fullscreen and try to lock landscape if supported. |
+| `Video360Orientation.system` | Clear the orientation preference and let the OS decide. | Exit fullscreen started by the plugin. |
+
+For example, call these methods from separate button handlers.
+
+```dart
+Future<void> enterLandscape(Video360Controller controller) =>
+    controller.setOrientation(Video360Orientation.landscape);
+
+Future<void> releaseOrientation(Video360Controller controller) =>
+    controller.setOrientation(Video360Orientation.system);
+```
+
+`system` clears the preference without restoring a previous app-specific lock. If your app normally requires portrait, request `portrait` again when leaving the player. The OS may restrict rotation. Use `MediaQuery.orientationOf(context)` to read the actual layout after a request.
 
 ### Playback updates
 
