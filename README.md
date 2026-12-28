@@ -13,8 +13,6 @@ Play 360° videos in Flutter on Android and iOS. Drag the video or move your dev
 | **1.0.0** | 3.47.0 | `>=3.13.0 <4.0.0` |
 | 0.0.11 | 3.24.0 | `>=3.5.0 <4.0.0` |
 | 0.0.9 | 3.0.0 | `>=3.0.0 <4.0.0` |
-| 0.0.8 | 3.0.0 | `>=2.12.0 <3.0.0` |
-| 0.0.6 | 1.20.0 | `>=2.12.0 <3.0.0` |
 
 For example, use `video_360: 0.0.11` with Flutter 3.24 and Dart 3.5. For Flutter 2.10.5, use `video_360: 0.0.6`.
 
@@ -117,7 +115,7 @@ All time values are in **milliseconds**. Use `jumpTo` for an absolute position a
 
 | Controller method | Effect |
 | --- | --- |
-| `controller.play()` | Start or resume playback. |
+| `controller.play()` | Start playback, resume from a pause, or replay from the beginning after the video ends. |
 | `controller.stop()` | Pause at the current position. |
 | `controller.setLoop(true)` | Enable looping without restarting playback. Pass `false` to disable it. |
 | `controller.reset()` | Return to the beginning. |

@@ -17,6 +17,7 @@ final class Video360View: UIView, VideoHost {
     private var observations: [NSKeyValueObservation] = []
     private var disposed = false
     private var loop = false
+    private var reachedEnd = false
 
     init(viewId: String, messenger: FlutterBinaryMessenger) {
         self.messenger = messenger
@@ -50,7 +51,8 @@ final class Video360View: UIView, VideoHost {
                 forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
             ) { [weak self, weak item] _ in
                 guard let self = self, self.player?.currentItem === item else { return }
-                if self.loop { self.reset() }
+                self.reachedEnd = true
+                if self.loop { self.play() }
                 else { self.stop() }
             }
         }
@@ -109,17 +111,24 @@ final class Video360View: UIView, VideoHost {
     }
 
     func setLoop(enabled: Bool) { loop = enabled }
-    func play() { scene?.play() }
+    func play() {
+        if reachedEnd {
+            reset()
+            return
+        }
+        scene?.play()
+    }
     func stop() { scene?.pause() }
     func reset() { jumpTo(milliseconds: 0) }
 
     func jumpTo(milliseconds: Double) {
         guard milliseconds.isFinite else { return }
+        reachedEnd = false
         let target = CMTime(seconds: max(0, milliseconds) / 1000, preferredTimescale: 1000)
         player?.seek(to: target) { [weak self] finished in
             if finished { DispatchQueue.main.async { self?.publish() } }
         }
-        play()
+        scene?.play()
     }
 
     func seekTo(milliseconds: Double) {
@@ -131,6 +140,7 @@ final class Video360View: UIView, VideoHost {
     }
 
     private func clearPlayer() {
+        reachedEnd = false
         stopObserving()
         if let token = endObserver { NotificationCenter.default.removeObserver(token) }
         endObserver = nil

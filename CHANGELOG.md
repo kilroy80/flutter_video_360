@@ -1,5 +1,6 @@
 ## 1.0.0
 
+* Replay from the beginning when `play()` is called after a non-looping video ends.
 * Require Flutter 3.47.0, Dart 3.13.0, and Android API 24 or later.
 * Update : Upgrade AndroidX Media3 to 1.11.2.
 * Refactor : Replace MethodChannel calls and playback polling with Pigeon 31.1.0 and per-view playback streams.

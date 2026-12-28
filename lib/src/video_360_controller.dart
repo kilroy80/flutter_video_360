@@ -113,7 +113,7 @@ class Video360Controller {
     await orientation.apply();
   }
 
-  /// Starts or resumes video playback.
+  /// Resumes from a pause or starts from the beginning after playback ends.
   Future<void> play() async {
     if (_disposed) return;
     _playbackRequest++;

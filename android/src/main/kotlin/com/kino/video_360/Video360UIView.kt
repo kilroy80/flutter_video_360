@@ -151,7 +151,9 @@ class Video360UIView : FrameLayout, Player.Listener {
     fun dispose() = releasePlayer()
 
     fun play() {
-        player?.play()
+        val current = player ?: return
+        if (current.playbackState == Player.STATE_ENDED) current.seekTo(0L)
+        current.play()
     }
 
     fun stop() {
