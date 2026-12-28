@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:video_360/src/video_360_orientation.dart';
 import 'package:video_360/src/video_360_play_info.dart';
 import 'package:video_360/video_360_platform_interface.dart';
 
@@ -82,6 +83,12 @@ class Video360Controller {
     } finally {
       await _platform.dispose(id);
     }
+  }
+
+  /// Requests a window rotation while keeping the video aligned with the UI.
+  Future<void> setOrientation(Video360Orientation orientation) async {
+    if (_disposed) return;
+    await orientation.apply();
   }
 
   /// Starts or resumes video playback.

@@ -1,9 +1,12 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_360/video_360.dart';
 
+const _mint = Color(0xFF72F5CB);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MaterialApp(home: MyApp()));
+  runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: MyApp()));
 }
 
 class MyApp extends StatefulWidget {
@@ -15,107 +18,276 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   Video360Controller? controller;
-
   final progress = ValueNotifier<Video360PlayInfo?>(null);
 
   @override
   void dispose() {
+    Video360Orientation.system.apply();
     progress.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Video 360 Plugin example app')),
-      body: Stack(
-        children: [
-          Center(
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width,
-              height: MediaQuery.of(context).size.height,
-              child: Video360View(
-                url: 'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
-                onVideo360ViewCreated: _onVideo360ViewCreated,
-                onPlayInfo: (info) => progress.value = info,
-              ),
-            ),
-          ),
-          Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.play();
-                    },
-                    color: Colors.grey[100],
-                    child: const Text('Play'),
-                  ),
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.stop();
-                    },
-                    color: Colors.grey[100],
-                    child: const Text('Stop'),
-                  ),
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.reset();
-                    },
-                    color: Colors.grey[100],
-                    child: const Text('Reset'),
-                  ),
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.jumpTo(80000);
-                    },
-                    color: Colors.grey[100],
-                    child: const Text('1:20'),
-                  ),
-                ],
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.seekTo(-2000);
-                    },
-                    color: Colors.grey[100],
-                    child: const Text('<<'),
-                  ),
-                  MaterialButton(
-                    onPressed: () {
-                      controller?.seekTo(2000);
-                    },
-                    color: Colors.grey[100],
-                    child: const Text('>>'),
-                  ),
-                  Flexible(
-                    child: MaterialButton(
-                      onPressed: () {},
-                      color: Colors.grey[100],
-                      child: ValueListenableBuilder<Video360PlayInfo?>(
-                        valueListenable: progress,
-                        builder: (_, info, child) => Text(
-                          '${info?.duration ?? 0} / ${info?.total ?? 0}',
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
+  void _rotate(bool landscape) {
+    controller?.setOrientation(
+      landscape ? Video360Orientation.landscape : Video360Orientation.portrait,
     );
   }
 
-  void _onVideo360ViewCreated(Video360Controller controller) {
-    this.controller = controller;
-    this.controller?.play();
+  @override
+  Widget build(BuildContext context) {
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    return PopScope(
+      canPop: !landscape,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && landscape) _rotate(false);
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              Video360View(
+                url: 'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+                onVideo360ViewCreated: (value) {
+                  setState(() => controller = value);
+                  value.play();
+                },
+                onPlayInfo: (info) => progress.value = info,
+              ),
+              // Keep the center of the panorama free for native drag gestures.
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: const [
+                        Color(0xBD050B14),
+                        Colors.transparent,
+                        Colors.transparent,
+                        Color(0xFA050B14),
+                      ],
+                      stops: landscape
+                          ? const [0, .30, .62, 1]
+                          : const [0, .18, .66, 1],
+                    ),
+                  ),
+                ),
+              ),
+              SafeArea(
+                minimum: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: IconTheme(
+                  data: const IconThemeData(color: Colors.white, size: 26),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.threesixty_rounded,
+                            color: _mint,
+                            size: 34,
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            '360° VIDEO',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.6,
+                            ),
+                          ),
+                          const Spacer(),
+                          PopupMenuButton<int>(
+                            tooltip: 'Playback options',
+                            icon: const Icon(
+                              Icons.more_horiz_rounded,
+                              color: Colors.white,
+                            ),
+                            onSelected: (value) {
+                              if (value == 0) {
+                                controller?.reset();
+                              } else {
+                                controller?.jumpTo(value.toDouble());
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(value: 0, child: Text('Restart')),
+                              PopupMenuItem(
+                                value: 80000,
+                                child: Text('Jump to 1:20'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      ValueListenableBuilder<Video360PlayInfo?>(
+                        valueListenable: progress,
+                        builder: (_, info, _) => _Controls(
+                          info: info,
+                          controller: controller,
+                          landscape: landscape,
+                          onRotate: () => _rotate(!landscape),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Controls extends StatefulWidget {
+  const _Controls({
+    required this.info,
+    required this.controller,
+    required this.landscape,
+    required this.onRotate,
+  });
+
+  final Video360PlayInfo? info;
+  final Video360Controller? controller;
+  final bool landscape;
+  final VoidCallback onRotate;
+
+  @override
+  State<_Controls> createState() => _ControlsState();
+}
+
+class _ControlsState extends State<_Controls> {
+  double? preview;
+
+  String _time(int milliseconds) {
+    final duration = Duration(milliseconds: milliseconds);
+    final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '${duration.inMinutes}:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final playing = widget.info?.isPlaying ?? false;
+    final total = widget.info?.total ?? 0;
+    final position = preview?.round() ?? widget.info?.duration ?? 0;
+    final time = Text(
+      '${_time(position)} / ${_time(total)}',
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        fontFeatures: [FontFeature.tabularFigures()],
+      ),
+    );
+    final slider = SliderTheme(
+      data: SliderTheme.of(context).copyWith(
+        trackHeight: 4,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+      ),
+      child: Slider(
+        activeColor: _mint,
+        inactiveColor: Colors.white38,
+        max: total > 0 ? total.toDouble() : 1,
+        value: position.clamp(0, total).toDouble(),
+        onChanged: total > 0
+            ? (value) => setState(() => preview = value)
+            : null,
+        onChangeEnd: (value) {
+          controller?.jumpTo(value);
+          setState(() => preview = null);
+        },
+      ),
+    );
+    final play = IconButton(
+      tooltip: playing ? 'Pause' : 'Play',
+      style: IconButton.styleFrom(
+        backgroundColor: _mint,
+        foregroundColor: const Color(0xFF06271F),
+        fixedSize: Size.square(widget.landscape ? 48 : 60),
+      ),
+      icon: Icon(
+        playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+        size: 32,
+      ),
+      onPressed: () => playing ? controller?.stop() : controller?.play(),
+    );
+    final back = IconButton(
+      tooltip: 'Back 2 seconds',
+      icon: const Icon(Icons.fast_rewind_rounded),
+      color: Colors.white,
+      onPressed: () => controller?.seekTo(-2000),
+    );
+    final forward = IconButton(
+      tooltip: 'Forward 2 seconds',
+      icon: const Icon(Icons.fast_forward_rounded),
+      color: Colors.white,
+      onPressed: () => controller?.seekTo(2000),
+    );
+    final rotate = IconButton(
+      tooltip: widget.landscape ? 'Exit full screen' : 'Full screen',
+      icon: Icon(
+        widget.landscape
+            ? Icons.fullscreen_exit_rounded
+            : Icons.fullscreen_rounded,
+      ),
+      color: Colors.white,
+      iconSize: 30,
+      onPressed: widget.onRotate,
+    );
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        if (widget.landscape && constraints.maxWidth >= 460) {
+          return Row(
+            children: [
+              play,
+              back,
+              forward,
+              const SizedBox(width: 6),
+              time,
+              Expanded(child: slider),
+              rotate,
+            ],
+          );
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                const SizedBox(width: 12),
+                time,
+                const Spacer(),
+                rotate,
+              ],
+            ),
+            slider,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                back,
+                const SizedBox(width: 24),
+                play,
+                const SizedBox(width: 24),
+                forward,
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+        );
+      },
+    );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:video_360/video_360.dart';
 import 'package:video_360/video_360_platform_interface.dart';
@@ -7,6 +8,8 @@ import 'package:video_360/video_360_platform_interface.dart';
 class FakePlatform extends Video360Platform {
   final events = StreamController<Video360PlayInfo>.broadcast(sync: true);
   final ready = Completer<void>();
+  final calls = <String>[];
+
   int disposals = 0;
   int subscriptions = 0;
 
@@ -38,6 +41,31 @@ void main() {
     Video360Platform.instance = original;
     await fake.events.close();
   });
+
+  testWidgets(
+    'controller switches orientation and ignores requests after disposal',
+    (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemChrome.setPreferredOrientations') {
+            fake.calls.add(call.arguments.first as String);
+          }
+          return null;
+        },
+      );
+      fake.ready.complete();
+      final controller = Video360Controller(id: 9);
+      await controller.setOrientation(Video360Orientation.landscape);
+      await controller.setOrientation(Video360Orientation.portrait);
+      await controller.dispose();
+      await controller.setOrientation(Video360Orientation.landscape);
+      expect(fake.calls, [
+        'DeviceOrientation.landscapeLeft',
+        'DeviceOrientation.portraitUp',
+      ]);
+    },
+  );
 
   test('disposing during init cannot start a late subscription', () async {
     final controller = Video360Controller(

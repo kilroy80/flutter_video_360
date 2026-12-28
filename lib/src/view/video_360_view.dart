@@ -46,14 +46,19 @@ class Video360View extends StatefulWidget {
 class _Video360ViewState extends State<Video360View> {
   final String viewName = 'kino_video_360';
   Video360Controller? controller;
+  int? _pendingViewId;
+
+  Size get _viewportSize {
+    final box = context.findRenderObject();
+    return box is RenderBox && box.hasSize ? box.size : Size.zero;
+  }
 
   @override
   void didUpdateWidget(Video360View oldWidget) {
     super.didUpdateWidget(oldWidget);
     controller?.updateCallback(widget.onPlayInfo);
     if (widget.url != oldWidget.url || widget.isRepeat != oldWidget.isRepeat) {
-      final size =
-          (context.findRenderObject() as RenderBox?)?.size ?? Size.zero;
+      final size = _viewportSize;
       controller?.init(
         widget.url ?? '',
         size.width,
@@ -103,19 +108,21 @@ class _Video360ViewState extends State<Video360View> {
     );
   }
 
-  void _onPlatformViewCreated(int id) {
-    if (!mounted || controller?.id == id) return;
+  Future<void> _onPlatformViewCreated(int id) async {
+    if (!mounted || controller?.id == id || _pendingViewId == id) return;
+    _pendingViewId = id;
+    // UIKit can finish creating the view before Flutter's first layout.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || _pendingViewId != id) return;
+    _pendingViewId = null;
     controller?.dispose();
-    RenderBox? box = context.findRenderObject() as RenderBox?;
-
-    var width = box?.size.width ?? 0.0;
-    var height = box?.size.height ?? 0.0;
+    final size = _viewportSize;
 
     final createdController = Video360Controller(
       id: id,
       url: widget.url,
-      width: width,
-      height: height,
+      width: size.width,
+      height: size.height,
       isRepeat: widget.isRepeat,
       onPlayInfo: widget.onPlayInfo,
     );

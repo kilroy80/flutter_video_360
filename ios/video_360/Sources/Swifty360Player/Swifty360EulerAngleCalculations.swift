@@ -86,30 +86,23 @@ func Swifty360UpdatedPositionAndAnglesForAllowedAxes(position: CGPoint,
 
 func Swifty360DeviceMotionCalculation(position: CGPoint,
                                       rotationRate: CMRotationRate,
-                                      orientation: UIInterfaceOrientation,
+                                      gravity: CMAcceleration,
                                       allowedPanningAxes: Swifty360PanningAxis,
                                       noiseThreshold: Double) -> Swifty360EulerAngleCalculationResult {
-    var rotationRate = rotationRate
-
-    if fabs(rotationRate.x) < noiseThreshold {
-        rotationRate.x = 0
-    }
-    if fabs(rotationRate.y) < noiseThreshold {
-        rotationRate.y = 0
-    }
-
+    // Use physical up, independent of the app's locked interface orientation.
+    // Near a flat pose gravity has no reliable direction in the screen plane.
+    let length = hypot(gravity.x, gravity.y)
+    let upX = length > 0.05 ? -gravity.x / length : 0
+    let upY = length > 0.05 ? -gravity.y / length : 1
+    let yaw = upX * rotationRate.x + upY * rotationRate.y
+    let pitch = upY * rotationRate.x - upX * rotationRate.y
+    let scale = Swifty360EulerAngleCalculationRotationRateDampingFactor
     var position = position
-    if orientation.isLandscape {
-        if orientation == .landscapeLeft {
-            position = CGPoint(x: position.x + CGFloat(rotationRate.x * Swifty360EulerAngleCalculationRotationRateDampingFactor * -1),
-                               y: position.y + CGFloat(rotationRate.y * Swifty360EulerAngleCalculationRotationRateDampingFactor))
-        } else {
-            position = CGPoint(x: position.x + CGFloat(rotationRate.x * Swifty360EulerAngleCalculationRotationRateDampingFactor),
-                                   y: position.y + CGFloat(rotationRate.y * Swifty360EulerAngleCalculationRotationRateDampingFactor * -1))
-        }
-    } else {
-        position = CGPoint(x: position.x + CGFloat(rotationRate.y * Swifty360EulerAngleCalculationRotationRateDampingFactor),
-                           y: position.y - CGFloat(rotationRate.x * Swifty360EulerAngleCalculationRotationRateDampingFactor * -1))
+    if abs(yaw) >= noiseThreshold {
+        position.x += CGFloat(yaw * scale)
+    }
+    if abs(pitch) >= noiseThreshold {
+        position.y += CGFloat(pitch * scale)
     }
     position = CGPoint(x: position.x,
                        y: Swifty360Clamp(x: position.y, low: -.pi / 2, high: .pi / 2))

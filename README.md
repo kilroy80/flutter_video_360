@@ -24,7 +24,7 @@ Add a `Video360View` to display the video. Use its `Video360Controller` to contr
 
 | Platform | Native player | 360° rendering |
 | --- | --- | --- |
-| Android | [AndroidX Media3](https://github.com/androidx/media) ExoPlayer 1.11.2 | SphericalGLSurfaceView |
+| Android | [AndroidX Media3](https://github.com/androidx/media) ExoPlayer 1.11.2 | Media3 spherical renderer (OpenGL ES) |
 | iOS | AVPlayer | SceneKit with a bundled version of [Swifty360Player](https://github.com/abdullahselek/Swifty360Player) based on 0.2.7 |
 
 ## Requirements
@@ -99,12 +99,17 @@ All time values are in **milliseconds**. Use `jumpTo` for an absolute position a
 
 | Controller method | Effect |
 | --- | --- |
-| `play()` | Start or resume playback. |
-| `stop()` | Pause at the current position. |
-| `reset()` | Return to the beginning. |
-| `jumpTo(80000)` | Jump to 1 minute and 20 seconds from the start. |
-| `seekTo(2000)` | Move forward 2 seconds. |
-| `seekTo(-2000)` | Move back 2 seconds. |
+| `controller.play()` | Start or resume playback. |
+| `controller.stop()` | Pause at the current position. |
+| `controller.reset()` | Return to the beginning. |
+| `controller.jumpTo(80000)` | Jump to 1 minute and 20 seconds from the start. |
+| `controller.seekTo(2000)` | Move forward 2 seconds. |
+| `controller.seekTo(-2000)` | Move back 2 seconds. |
+| `controller.setOrientation(Video360Orientation.landscape)` | Request landscape without waiting for the phone to turn. |
+| `controller.setOrientation(Video360Orientation.portrait)` | Return to upright portrait. |
+| `controller.setOrientation(Video360Orientation.system)` | Release the orientation lock and let the operating system choose. |
+
+Orientation changes affect the entire app window, including the controls. Enable both orientations in the host app. Use `MediaQuery.orientationOf(context)` to update the toggle when the window rotates. Keep the same `Video360View` in an expanding container to preserve playback.
 
 **Playback after a reset or seek** depends on the platform.
 
@@ -150,14 +155,32 @@ class _VideoPageState extends State<VideoPage> {
 
   @override
   void dispose() {
+    Video360Orientation.system.apply();
     progress.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
     return Scaffold(
-      appBar: AppBar(title: const Text('360° Video')),
+      appBar: AppBar(
+        title: const Text('360° Video'),
+        actions: [
+          IconButton(
+            tooltip: landscape ? 'Switch to portrait' : 'Switch to landscape',
+            icon: Icon(landscape ? Icons.fullscreen_exit : Icons.fullscreen),
+            onPressed: () {
+              if (landscape) {
+                controller?.setOrientation(Video360Orientation.portrait);
+              } else {
+                controller?.setOrientation(Video360Orientation.landscape);
+              }
+            },
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [

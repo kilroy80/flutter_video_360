@@ -11,14 +11,19 @@ let package = Package(
     products: [
         .library(name: "video-360", targets: ["video_360"])
     ],
-    dependencies: [],
+    dependencies: [
+        .package(name: "FlutterFramework", path: "../FlutterFramework")
+    ],
     targets: [
         .target(
             name: "Swifty360Player"
         ),
         .target(
             name: "video_360",
-            dependencies: ["Swifty360Player"],
+            dependencies: [
+                "Swifty360Player",
+                .product(name: "FlutterFramework", package: "FlutterFramework")
+            ],
             resources: [
                 // If your plugin requires a privacy manifest, for example if it uses any required
                 // reason APIs, update the PrivacyInfo.xcprivacy file to describe your plugin's

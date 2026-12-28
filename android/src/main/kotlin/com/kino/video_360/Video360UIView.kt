@@ -3,7 +3,6 @@ package com.kino.video_360
 import android.content.Context
 import android.net.Uri
 import android.util.AttributeSet
-import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -21,10 +20,8 @@ import androidx.media3.exoplayer.smoothstreaming.SsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
-import androidx.media3.exoplayer.video.spherical.SphericalGLSurfaceView
-import androidx.media3.ui.PlayerView
+import androidx.media3.exoplayer.video.spherical.LevelSphereView
 import com.kino.video_360.player.createPlayer
-import com.kino.video_360.player.releaseFrom
 
 class Video360UIView : FrameLayout, Player.Listener {
 
@@ -34,7 +31,7 @@ class Video360UIView : FrameLayout, Player.Listener {
         onChange?.invoke()
     }
 
-    private lateinit var vrPlayer: PlayerView
+    private lateinit var vrPlayer: LevelSphereView
     private var player: ExoPlayer? = null
     private var videoUrl = ""
     private var isAutoPlay = false
@@ -56,19 +53,8 @@ class Video360UIView : FrameLayout, Player.Listener {
     }
 
     private fun init() {
-        val layout = ViewGroup.LayoutParams(
-                LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT
-        )
-        layoutParams = layout
-
-        inflate(context, R.layout.view_vr, this)
-
-        vrPlayer = findViewById(R.id.vr_player)
-
-        (vrPlayer.videoSurfaceView as SphericalGLSurfaceView)
-                .setDefaultStereoMode(C.STEREO_MODE_STEREO_MESH)
-        vrPlayer.useController = false
-//        vrPlayer.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+        vrPlayer = LevelSphereView(context)
+        addView(vrPlayer, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
 
         bandwidthMeter = DefaultBandwidthMeter.Builder(context)
                 .build()
@@ -128,8 +114,7 @@ class Video360UIView : FrameLayout, Player.Listener {
         val current = player ?: createPlayer(context).also {
             player = it
             it.addListener(this)
-            vrPlayer.player = it
-            vrPlayer.onResume()
+            vrPlayer.bind(it)
         }
         current.playWhenReady = autoPlay
         current.repeatMode = if (repeat) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
@@ -140,7 +125,13 @@ class Video360UIView : FrameLayout, Player.Listener {
     fun releasePlayer() {
         val current = player ?: return
         player = null
-        current.releaseFrom(vrPlayer, this)
+        current.removeListener(this)
+        try {
+            current.stop()
+            vrPlayer.unbind()
+        } finally {
+            current.release()
+        }
         onChange?.invoke()
     }
 
