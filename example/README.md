@@ -1,16 +1,30 @@
-# video_360_example
+# Try video_360
 
-Demonstrates how to use the video_360 plugin.
+This Flutter app plays an online 360° video using the plugin in the parent directory. Keep the example inside the repository so Flutter can resolve the local dependency.
 
-## Getting Started
+## Run the app
 
-This project is a starting point for a Flutter application.
+Check the [Flutter and platform requirements](../README.md#installation). Connect an Android or iOS device, start an emulator or simulator, or use Chrome. The sample stream requires an internet connection.
 
-A few resources to get you started if this is your first Flutter project:
+From the repository root, run the following commands.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```sh
+cd example
+flutter pub get
+flutter run -d chrome
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+For Android or iOS, replace the last command with `flutter run` and select your device. If it does not appear, run `flutter devices` to check which devices Flutter detects.
+
+## Try the controls
+
+1. The app requests autoplay. If playback does not start, tap **Play**.
+2. Drag across the video to look around. On a phone with motion sensors, try turning the phone.
+3. Drag the timeline or use the buttons to skip forward or back two seconds.
+4. Toggle looping to repeat the video. The fullscreen button requests landscape on mobile and fullscreen in a browser.
+
+## Play your own video
+
+Open [lib/main.dart](lib/main.dart) and replace the URL inside `Video360WebUri` with a direct HTTPS link to an MP4 file or an HLS playlist. Restart the app. For bundled assets or local files, follow the [video source guide](../README.md#video-sources).
+
+If the player stays blank, check the [troubleshooting guide](../README.md#troubleshooting).
