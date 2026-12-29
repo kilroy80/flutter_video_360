@@ -192,6 +192,8 @@ class _MyAppState extends State<MyApp> {
                             onPressed: () => setState(() => loop = !loop),
                           ),
                           PopupMenuButton<int>(
+                            // Avoid stale semantics during source changes.
+                            popUpAnimationStyle: AnimationStyle.noAnimation,
                             tooltip: 'Playback options',
                             icon: const Icon(
                               Icons.more_horiz_rounded,
