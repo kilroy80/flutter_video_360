@@ -28,7 +28,7 @@ For Android or iOS, replace the last command with `flutter run` and select your 
 The default 360° video has one rendition. Open **Playback options** (⋯) and choose **Try quality demo (flat video)**. This switches to a public Mux test stream with several resolutions. It is a conventional flat video, so the panorama projection distorts the image. Use it to test quality switching.
 
 1. Tap **Auto** in the top bar. The number beside it shows the current video height in pixels.
-2. Select a resolution. Android and web request a fixed rendition. On iOS 15 or later, **Max** sets a preferred upper limit.
+2. Select a resolution. Android and browsers using hls.js request a fixed rendition. Browsers using native HLS stay in Auto and hide this menu. On iOS 15 or later, **Max** sets a preferred upper limit.
 3. Choose **Auto** to resume adaptive playback. Select **Back to 360° video** in the playback options to return to the panorama.
 
 ## Play your own video

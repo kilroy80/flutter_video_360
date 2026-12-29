@@ -11,7 +11,7 @@ Play 360° video in Flutter on Android, iOS and the web. Drag to look around, or
 | Feature | Android | iOS | Web |
 | --- | --- | --- | --- |
 | MP4 and HLS (`.m3u8`) via `Video360WebUri` | Yes | Yes | Yes |
-| Manual HLS quality selection | Fixed | Preferred maximum (iOS 15+) | Fixed |
+| Manual HLS quality selection | Fixed | Preferred maximum (iOS 15+) | Fixed with hls.js |
 | Bundled MP4 via `Video360AssetUri` | Yes | Yes | Yes |
 | Local MP4 via `Video360FileUri` | Yes | Yes | No |
 | Drag to look around | Touch | Touch | Touch or mouse |
@@ -275,7 +275,7 @@ if (qualities.length > 1)
 | `controller.qualityMode` | Reports `Video360QualityMode.auto`, `.fixed` or `.maximum`. |
 | `await controller.getCurrentQuality()` | Returns the active rendition or `null` while unknown. |
 
-On Android and web, a manual selection fixes the rendition until you return to Auto or load another video. On iOS 15 and later, AVPlayer treats the resolution and bitrate as preferred upper limits. It may play a lower resolution. Label the choice **Max** on iOS. Earlier iOS versions retain automatic playback.
+On Android and web with hls.js, a manual selection fixes the rendition until you return to Auto or load another video. On iOS 15 and later, AVPlayer treats the resolution and bitrate as preferred upper limits. It may play a lower resolution. Label the choice **Max** on iOS. Earlier iOS versions retain automatic playback.
 
 `Video360Quality` provides `width` and `height` in pixels, `bitrate` in bits per second and an `id` local to the current list. Unknown values are zero. When the player can only identify the displayed dimensions, the current quality may have ID `-1`. Always select an entry from the latest list. Passing an unavailable rendition throws `ArgumentError`.
 
@@ -324,7 +324,7 @@ Use `Video360AssetUri` for a declared Flutter asset or `Video360WebUri` for a se
 
 - Serve HTTPS video from HTTPS pages. For cross-origin media, configure Cross-Origin Resource Sharing (CORS) to allow your app’s origin to fetch the video, HLS playlists, segments and keys.
 - Browsers may block autoplay with audio. Provide a Play button that calls `controller.play()` from a user gesture.
-- For HLS, use a URL path ending in `.m3u8`. Query parameters are fine. Both JavaScript and WebAssembly builds use [hls.js light 1.7.5](https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs) on demand. The browser must support Media Source Extensions or Managed Media Source. There is no native HLS fallback, so older browsers with only native HLS support cannot play these streams. If you use a Content Security Policy, allow `https://cdn.jsdelivr.net` in `script-src`.
+- For HLS, use a URL path ending in `.m3u8`. Query parameters are fine. Both JavaScript and WebAssembly builds use [hls.js light 1.7.5](https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs) on demand. If hls.js is unsupported or fails to load, the plugin uses native HLS when the browser supports it. Native playback uses Auto only. The quality list stays empty and the example hides the menu. If you use a Content Security Policy, allow `https://cdn.jsdelivr.net` in `script-src`.
 - Request fullscreen from a user gesture. Both `portrait` and `system` exit fullscreen initiated by the plugin. Use `Video360Orientation.isWebFullscreen` and `Video360Orientation.webFullscreenChanges` to keep controls in sync when the user presses Escape.
 
 ## Troubleshooting
@@ -333,7 +333,7 @@ Use `Video360AssetUri` for a declared Flutter asset or `Video360WebUri` for a se
 | --- | --- |
 | The player stays still after launch. | Tap Play. Playback starts manually by default. For automatic playback, set `autoPlay: true` when loading the source. |
 | There is sound but no visible video. | Give the view a width and height using `Expanded`, `SizedBox` or `AspectRatio`. Check whether the device can decode the video. |
-| No quality menu appears in the example. | Check that the master playlist advertises at least two playable video renditions. A direct media playlist provides no alternatives. |
+| No quality menu appears in the example. | Check that the master playlist advertises at least two playable video renditions. A direct media playlist and native browser HLS playback offer no manual choices. |
 | A network video fails on the web. | Check the browser’s Network panel for failed requests. Verify the direct media URL and [web server settings](#web-setup). |
 | A bundled video cannot be found. | Match the spelling and capitalization in `Video360AssetUri` and `pubspec.yaml`. Rebuild after adding assets. |
 | A downloaded file will not open. | Check that the download finished and the file still exists. A picker’s permission may have expired. See [local file access](#local-files-on-android-and-ios). |

@@ -2,14 +2,14 @@
 
 ### Migration
 
-* **Web compatibility** — HLS now always uses hls.js. Browsers with only native HLS playback need Media Source Extensions or Managed Media Source to use the player.
+* **Web compatibility** — Prefer hls.js for quality selection and fall back to automatic native HLS playback when hls.js is unavailable.
 * **Breaking change** — Replace `isRepeat` with `loop` on `Video360View` and `Video360Controller`. Looping and autoplay both default to `false`.
 * Use Flutter 3.47.0 or later and Dart 3.13.0 or later in the 3.x series. Android now requires API 24 or later.
 * Replace the deprecated `url` and `filePath` view parameters with `source`. See the [migration examples](README.md#migrating-existing-code).
 
 ### Features
 
-* Add optional HLS quality selection and callbacks for available and active renditions. Auto remains the default. Android and web support fixed renditions, while iOS 15 and later support preferred maximums. Try the selector in the example app.
+* Add optional HLS quality selection and callbacks for available and active renditions. Auto remains the default. Android and web with hls.js support fixed renditions, while iOS 15 and later support preferred maximums. Try the selector in the example app.
 * Play MP4 and HLS videos on Flutter web with WebGL 2, drag controls and browser fullscreen.
 * Choose a network video (`Video360WebUri`), Flutter asset (`Video360AssetUri`) or local file (`Video360FileUri`, Android and iOS only).
 * Switch videos with `controller.load()` or by updating the view’s `source`. Pass `source: null` to clear the video.

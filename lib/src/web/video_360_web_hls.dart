@@ -37,16 +37,29 @@ final class Video360WebHls {
   Video360WebHls._(this._hls);
   final _Hls _hls;
 
-  static Future<Video360WebHls> create() async {
-    final module = _Module(await importModule(_moduleUrl.toJS).toDart);
-    if (!module.isSupported()) {
-      throw UnsupportedError(
-        'HLS requires Media Source Extensions or Managed Media Source',
-      );
+  /// Null selects browser-managed playback without manual quality controls.
+  static Future<Video360WebHls?> create(
+    String Function(String) canPlayType, {
+    String moduleUrl = _moduleUrl,
+  }) async {
+    bool supportsNative() =>
+        canPlayType('application/vnd.apple.mpegurl').isNotEmpty ||
+        canPlayType('application/x-mpegURL').isNotEmpty;
+
+    try {
+      final module = _Module(await importModule(moduleUrl.toJS).toDart);
+      if (module.isSupported()) {
+        return Video360WebHls._(
+          _Hls(module.constructor.callAsConstructor<JSObject>()),
+        );
+      }
+    } catch (_) {
+      // The CDN can be unavailable even when the browser supports HLS.
+      if (supportsNative()) return null;
+      rethrow;
     }
-    return Video360WebHls._(
-      _Hls(module.constructor.callAsConstructor<JSObject>()),
-    );
+    if (supportsNative()) return null;
+    throw UnsupportedError('Neither hls.js nor native HLS is available');
   }
 
   void load(web.HTMLVideoElement video, String url, void Function() changed) {

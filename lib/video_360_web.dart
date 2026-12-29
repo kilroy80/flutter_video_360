@@ -205,15 +205,20 @@ class _Player {
     final uri = Uri.parse(web.document.baseURI).resolve(url);
     try {
       if (uri.path.toLowerCase().endsWith('.m3u8')) {
-        final hls = await Video360WebHls.create();
+        final hls = await Video360WebHls.create(
+          (type) => video.canPlayType(type),
+        );
         if (_generation != generation) {
-          hls.dispose();
+          hls?.dispose();
           return;
         }
         _hls = hls;
-        hls.load(video, uri.toString(), _publishQuality);
-      } else {
+      }
+      final hls = _hls;
+      if (hls == null) {
         video.src = uri.toString();
+      } else {
+        hls.load(video, uri.toString(), _publishQuality);
       }
       _ready = true;
       if (_wantsPlay) await play();
