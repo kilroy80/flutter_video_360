@@ -568,12 +568,112 @@ data class Playback (
     return "Playback(position=$position, duration=$duration, playing=$playing)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class QualityTrack (
+  val id: Long,
+  val width: Long,
+  val height: Long,
+  val bitrate: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): QualityTrack {
+      val id = pigeonVar_list[0] as Long
+      val width = pigeonVar_list[1] as Long
+      val height = pigeonVar_list[2] as Long
+      val bitrate = pigeonVar_list[3] as Long
+      return QualityTrack(id, width, height, bitrate)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      width,
+      height,
+      bitrate,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as QualityTrack
+    return Video360ApiPigeonUtils.deepEquals(this.id, other.id) && Video360ApiPigeonUtils.deepEquals(this.width, other.width) && Video360ApiPigeonUtils.deepEquals(this.height, other.height) && Video360ApiPigeonUtils.deepEquals(this.bitrate, other.bitrate)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + Video360ApiPigeonUtils.deepHash(this.id)
+    result = 31 * result + Video360ApiPigeonUtils.deepHash(this.width)
+    result = 31 * result + Video360ApiPigeonUtils.deepHash(this.height)
+    result = 31 * result + Video360ApiPigeonUtils.deepHash(this.bitrate)
+    return result
+  }
+  override fun toString(): String {
+    return "QualityTrack(id=$id, width=$width, height=$height, bitrate=$bitrate)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class QualitySnapshot (
+  val tracks: List<QualityTrack>,
+  val current: QualityTrack? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): QualitySnapshot {
+      val tracks = pigeonVar_list[0] as List<QualityTrack>
+      val current = pigeonVar_list[1] as QualityTrack?
+      return QualitySnapshot(tracks, current)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      tracks,
+      current,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as QualitySnapshot
+    return Video360ApiPigeonUtils.deepEquals(this.tracks, other.tracks) && Video360ApiPigeonUtils.deepEquals(this.current, other.current)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + Video360ApiPigeonUtils.deepHash(this.tracks)
+    result = 31 * result + Video360ApiPigeonUtils.deepHash(this.current)
+    return result
+  }
+  override fun toString(): String {
+    return "QualitySnapshot(tracks=$tracks, current=$current)"
+  }
+}
 private open class Video360ApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
       129.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           Playback.fromList(it)
+        }
+      }
+      130.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          QualityTrack.fromList(it)
+        }
+      }
+      131.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          QualitySnapshot.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -583,6 +683,14 @@ private open class Video360ApiPigeonCodec : StandardMessageCodec() {
     when (value) {
       is Playback -> {
         stream.write(129)
+        writeValue(stream, value.toList())
+      }
+      is QualityTrack -> {
+        stream.write(130)
+        writeValue(stream, value.toList())
+      }
+      is QualitySnapshot -> {
+        stream.write(131)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -603,6 +711,9 @@ interface Video360Host {
   fun seekTo(milliseconds: Double)
   fun pan(start: Boolean, x: Double, y: Double)
   fun snapshot(): Playback
+  fun qualitySnapshot(): QualitySnapshot
+  fun setQuality(trackId: Long?)
+  fun qualityEvents(sink: Video360ApiPigeonEventSink<QualitySnapshot>): AutoCloseable?
   fun playbackEvents(sink: Video360ApiPigeonEventSink<Playback>): AutoCloseable?
 
   companion object {
@@ -808,6 +919,47 @@ interface Video360Host {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.qualitySnapshot$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.qualitySnapshot())
+            } catch (exception: Throwable) {
+              Video360ApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.setQuality$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val trackIdArg = args[0] as Long?
+            val wrapped: List<Any?> = try {
+              api.setQuality(trackIdArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              Video360ApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      streamRegistry.setUpCallbackChannel<QualitySnapshot>(
+        binaryMessenger,
+        "dev.flutter.pigeon.video_360.Video360Host.qualityEvents$separatedMessageChannelSuffix",
+        codec,
+        if (api == null) null else { _, sink ->
+          api.qualityEvents(sink)
+        },
+      )
       streamRegistry.setUpCallbackChannel<Playback>(
         binaryMessenger,
         "dev.flutter.pigeon.video_360.Video360Host.playbackEvents$separatedMessageChannelSuffix",

@@ -33,7 +33,8 @@ class Video360View(context: Context,
 
     private val suffix = id.toString()
     private val handler = Handler(Looper.getMainLooper())
-    private val sinks = mutableSetOf<VideoPigeonEventSink<Playback>>()
+    private val sinks = mutableSetOf<Video360ApiPigeonEventSink<Playback>>()
+    private val qualitySinks = mutableSetOf<Video360ApiPigeonEventSink<QualitySnapshot>>()
     private val tick = Runnable { publish() }
     private val application = context.applicationContext as Application
     private val hostActivity = context.findActivity()
@@ -51,10 +52,24 @@ class Video360View(context: Context,
         videoView.layoutParams = layout
 
         videoView.onChange = ::publish
+        videoView.onQualityChange = {
+            if (qualitySinks.isNotEmpty()) {
+                val state = qualitySnapshot()
+                qualitySinks.forEach { it.success(state) }
+            }
+        }
         setupLifeCycle()
     }
 
-    override fun playbackEvents(sink: VideoPigeonEventSink<Playback>): AutoCloseable {
+    override fun qualitySnapshot() = videoView.qualitySnapshot()
+    override fun setQuality(trackId: Long?) = videoView.setQuality(trackId)
+    override fun qualityEvents(sink: Video360ApiPigeonEventSink<QualitySnapshot>): AutoCloseable {
+        qualitySinks.add(sink)
+        sink.success(qualitySnapshot())
+        return AutoCloseable { qualitySinks.remove(sink) }
+    }
+
+    override fun playbackEvents(sink: Video360ApiPigeonEventSink<Playback>): AutoCloseable {
         sinks.add(sink)
         if (sinks.size == 1) publish() else sink.success(snapshot())
         return AutoCloseable {
@@ -133,6 +148,9 @@ class Video360View(context: Context,
         (hostActivity as? LifecycleOwner)?.lifecycle?.removeObserver(observer)
         activityLifecycleCallbacks?.let(application::unregisterActivityLifecycleCallbacks)
         activityLifecycleCallbacks = null
+        videoView.onQualityChange = null
+        qualitySinks.toList().forEach { it.endOfStream() }
+        qualitySinks.clear()
         videoView.onChange = null
         handler.removeCallbacks(tick)
         sinks.toList().forEach { it.endOfStream() }

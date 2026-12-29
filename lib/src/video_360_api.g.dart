@@ -362,6 +362,111 @@ class Playback {
   }
 }
 
+class QualityTrack {
+  QualityTrack({
+    required this.id,
+    required this.width,
+    required this.height,
+    required this.bitrate,
+  });
+
+  int id;
+
+  int width;
+
+  int height;
+
+  int bitrate;
+
+  List<Object?> _toList() {
+    return <Object?>[id, width, height, bitrate];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static QualityTrack decode(Object result) {
+    result as List<Object?>;
+    return QualityTrack(
+      id: result[0]! as int,
+      width: result[1]! as int,
+      height: result[2]! as int,
+      bitrate: result[3]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! QualityTrack || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(width, other.width) &&
+        _deepEquals(height, other.height) &&
+        _deepEquals(bitrate, other.bitrate);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'QualityTrack(id: $id, width: $width, height: $height, bitrate: $bitrate)';
+  }
+}
+
+class QualitySnapshot {
+  QualitySnapshot({required this.tracks, this.current});
+
+  List<QualityTrack> tracks;
+
+  QualityTrack? current;
+
+  List<Object?> _toList() {
+    return <Object?>[tracks, current];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static QualitySnapshot decode(Object result) {
+    result as List<Object?>;
+    return QualitySnapshot(
+      tracks: (result[0]! as List<Object?>).cast<QualityTrack>(),
+      current: result[1] as QualityTrack?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! QualitySnapshot || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(tracks, other.tracks) &&
+        _deepEquals(current, other.current);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'QualitySnapshot(tracks: $tracks, current: $current)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -371,6 +476,12 @@ class _PigeonCodec extends StandardMessageCodec {
       buffer.putInt64(value);
     } else if (value is Playback) {
       buffer.putUint8(129);
+      writeValue(buffer, value.encode());
+    } else if (value is QualityTrack) {
+      buffer.putUint8(130);
+      writeValue(buffer, value.encode());
+    } else if (value is QualitySnapshot) {
+      buffer.putUint8(131);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -382,6 +493,10 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       case 129:
         return Playback.decode(readValue(buffer)!);
+      case 130:
+        return QualityTrack.decode(readValue(buffer)!);
+      case 131:
+        return QualitySnapshot.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -608,6 +723,56 @@ class Video360Host {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as Playback;
+  }
+
+  Future<QualitySnapshot> qualitySnapshot() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.Video360Host.qualitySnapshot$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as QualitySnapshot;
+  }
+
+  Future<void> setQuality(int? trackId) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.Video360Host.setQuality$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[trackId],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Stream<QualitySnapshot> qualityEvents() {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.video_360.Video360Host.qualityEvents$pigeonVar_messageChannelSuffix';
+    return _pigeonChannelStream<QualitySnapshot>(
+      controlChannelName: pigeonVar_channelName,
+      codec: pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+      arguments: const <Object?>[],
+      decodeEvent: (Object? pigeonVar_event) =>
+          pigeonVar_event! as QualitySnapshot,
+    );
   }
 
   Stream<Playback> playbackEvents() {

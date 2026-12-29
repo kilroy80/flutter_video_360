@@ -588,11 +588,105 @@ struct Playback: Hashable, CustomStringConvertible {
   }
 }
 
+/// Generated class from Pigeon that represents data sent in messages.
+struct QualityTrack: Hashable, CustomStringConvertible {
+  var id: Int64
+  var width: Int64
+  var height: Int64
+  var bitrate: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> QualityTrack? {
+    let id = pigeonVar_list[0] as! Int64
+    let width = pigeonVar_list[1] as! Int64
+    let height = pigeonVar_list[2] as! Int64
+    let bitrate = pigeonVar_list[3] as! Int64
+
+    return QualityTrack(
+      id: id,
+      width: width,
+      height: height,
+      bitrate: bitrate
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      width,
+      height,
+      bitrate,
+    ]
+  }
+  static func == (lhs: QualityTrack, rhs: QualityTrack) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return Video360ApiPigeonInternal.deepEquals(lhs.id, rhs.id) && Video360ApiPigeonInternal.deepEquals(lhs.width, rhs.width) && Video360ApiPigeonInternal.deepEquals(lhs.height, rhs.height) && Video360ApiPigeonInternal.deepEquals(lhs.bitrate, rhs.bitrate)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("QualityTrack")
+    Video360ApiPigeonInternal.deepHash(value: id, hasher: &hasher)
+    Video360ApiPigeonInternal.deepHash(value: width, hasher: &hasher)
+    Video360ApiPigeonInternal.deepHash(value: height, hasher: &hasher)
+    Video360ApiPigeonInternal.deepHash(value: bitrate, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "QualityTrack(id: \(String(describing: id)), width: \(String(describing: width)), height: \(String(describing: height)), bitrate: \(String(describing: bitrate)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct QualitySnapshot: Hashable, CustomStringConvertible {
+  var tracks: [QualityTrack]
+  var current: QualityTrack? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> QualitySnapshot? {
+    let tracks = pigeonVar_list[0] as! [QualityTrack]
+    let current: QualityTrack? = nilOrValue(pigeonVar_list[1])
+
+    return QualitySnapshot(
+      tracks: tracks,
+      current: current
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      tracks,
+      current,
+    ]
+  }
+  static func == (lhs: QualitySnapshot, rhs: QualitySnapshot) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return Video360ApiPigeonInternal.deepEquals(lhs.tracks, rhs.tracks) && Video360ApiPigeonInternal.deepEquals(lhs.current, rhs.current)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("QualitySnapshot")
+    Video360ApiPigeonInternal.deepHash(value: tracks, hasher: &hasher)
+    Video360ApiPigeonInternal.deepHash(value: current, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "QualitySnapshot(tracks: \(String(describing: tracks)), current: \(String(describing: current)))"
+  }
+}
+
 private class Video360ApiPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
       return Playback.fromList(self.readValue() as! [Any?])
+    case 130:
+      return QualityTrack.fromList(self.readValue() as! [Any?])
+    case 131:
+      return QualitySnapshot.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -603,6 +697,12 @@ private class Video360ApiPigeonCodecWriter: FlutterStandardWriter {
   override func writeValue(_ value: Any) {
     if let value = value as? Playback {
       super.writeByte(129)
+      super.writeValue(value.toList())
+    } else if let value = value as? QualityTrack {
+      super.writeByte(130)
+      super.writeValue(value.toList())
+    } else if let value = value as? QualitySnapshot {
+      super.writeByte(131)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -637,6 +737,9 @@ protocol Video360Host {
   func seekTo(milliseconds: Double) throws
   func pan(start: Bool, x: Double, y: Double) throws
   func snapshot() throws -> Playback
+  func qualitySnapshot() throws -> QualitySnapshot
+  func setQuality(trackId: Int64?) throws
+  func qualityEvents(sink: Video360ApiPigeonEventSink<QualitySnapshot>) -> (() -> Void)?
   func playbackEvents(sink: Video360ApiPigeonEventSink<Playback>) -> (() -> Void)?
 }
 
@@ -807,6 +910,44 @@ class Video360HostSetup {
     } else {
       snapshotChannel.setMessageHandler(nil)
     }
+    let qualitySnapshotChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.qualitySnapshot\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      qualitySnapshotChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.qualitySnapshot()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      qualitySnapshotChannel.setMessageHandler(nil)
+    }
+    let setQualityChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.setQuality\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      setQualityChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let trackIdArg: Int64? = nilOrValue(args[0])
+        do {
+          try api.setQuality(trackId: trackIdArg)
+          reply(wrapResult(nil))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      setQualityChannel.setMessageHandler(nil)
+    }
+    streamRegistry.setUpCallbackChannel(
+      binaryMessenger: binaryMessenger,
+      channelName: "dev.flutter.pigeon.video_360.Video360Host.qualityEvents\(channelSuffix)",
+      codec: codec,
+      onListen: api.map { api in
+        { (_: [Any?], sink: Video360ApiPigeonEventSink<QualitySnapshot>) in
+          return api.qualityEvents(sink: sink)
+        }
+      }
+    )
     streamRegistry.setUpCallbackChannel(
       binaryMessenger: binaryMessenger,
       channelName: "dev.flutter.pigeon.video_360.Video360Host.playbackEvents\(channelSuffix)",

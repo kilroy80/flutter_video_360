@@ -10,6 +10,41 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const prefix = 'dev.flutter.pigeon.video_360';
 
+  test('HLS queries and Auto use the correct view channel', () async {
+    const snapshot = BasicMessageChannel<Object?>(
+      '$prefix.Video360Host.qualitySnapshot.34',
+      Video360Host.pigeonChannelCodec,
+    );
+    const selection = BasicMessageChannel<Object?>(
+      '$prefix.Video360Host.setQuality.34',
+      Video360Host.pigeonChannelCodec,
+    );
+    final track = QualityTrack(
+      id: 3,
+      width: 2048,
+      height: 1024,
+      bitrate: 2000000,
+    );
+    final ids = <int?>[];
+    messenger.setMockDecodedMessageHandler<Object?>(
+      snapshot,
+      (_) async => [
+        QualitySnapshot(tracks: [track], current: track),
+      ],
+    );
+    messenger.setMockDecodedMessageHandler<Object?>(selection, (message) async {
+      ids.add((message as List).single as int?);
+      return [null];
+    });
+    final platform = Video360Platform.instance;
+    final state = await platform.qualitySnapshot(34);
+    expect(state.tracks.single, state.current);
+    expect(state.current?.height, 1024);
+    await platform.setQuality(34, state.current?.id);
+    await platform.setQuality(34, null);
+    expect(ids, [3, null]);
+  });
+
   test('native playback encodes local paths exactly once', () async {
     const channel = BasicMessageChannel<Object?>(
       '$prefix.Video360Host.initialize.7',

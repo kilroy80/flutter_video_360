@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:js_interop';
-import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/foundation.dart';
@@ -8,23 +7,9 @@ import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 import 'package:web/web.dart' as web;
 
 import 'src/video_360_play_info.dart';
+import 'src/web/video_360_web_hls.dart';
 import 'src/web/video_360_web_panorama.dart';
 import 'video_360_platform_interface.dart';
-
-const _hlsModuleUrl =
-    'https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs';
-
-extension type _Hls(JSObject _) implements JSObject {
-  external void attachMedia(web.HTMLVideoElement video);
-  external void loadSource(String url);
-  external void destroy();
-}
-
-extension type _HlsModule(JSObject _) implements JSObject {
-  external bool isSupported();
-  @JS('default')
-  external JSFunction get constructor;
-}
 
 /// Flutter web implementation using HTML video and a WebGL panorama.
 class Video360Web extends Video360Platform {
@@ -57,6 +42,19 @@ class Video360Web extends Video360Platform {
       ),
     );
     return player.load(url, loop);
+  }
+
+  @override
+  Stream<Video360QualityState> watchQuality(int viewId) =>
+      _players[viewId]!.qualities.stream;
+
+  @override
+  Future<Video360QualityState> qualitySnapshot(int viewId) async =>
+      _players[viewId]?._hls?.snapshot ?? emptyQualityState;
+
+  @override
+  Future<void> setQuality(int viewId, int? trackId) async {
+    _players[viewId]?._hls?.select(trackId);
   }
 
   @override
@@ -118,6 +116,7 @@ class _Player {
   _Player(web.HTMLCanvasElement canvas) {
     panorama = Panorama(canvas, video);
     events.onListen = _publish;
+    qualities.onListen = _publishQuality;
     for (final stream in [
       video.onTimeUpdate,
       video.onDurationChange,
@@ -157,7 +156,15 @@ class _Player {
   late final Panorama panorama;
   final events = StreamController<Video360PlayInfo>.broadcast();
   final _listeners = <StreamSubscription<web.Event>>[];
-  _Hls? _hls;
+  Video360WebHls? _hls;
+  final qualities = StreamController<Video360QualityState>.broadcast();
+
+  void _publishQuality() {
+    if (qualities.hasListener && !qualities.isClosed) {
+      qualities.add(_hls?.snapshot ?? emptyQualityState);
+    }
+  }
+
   int _generation = 0;
   bool _wantsPlay = false;
   bool _ready = false;
@@ -182,7 +189,7 @@ class _Player {
     _seekTarget = null;
     _ready = false;
     pause();
-    _hls?.destroy();
+    _hls?.dispose();
     _hls = null;
     video.removeAttribute('src');
     video.load();
@@ -197,19 +204,14 @@ class _Player {
     final generation = _generation;
     final uri = Uri.parse(web.document.baseURI).resolve(url);
     try {
-      if (uri.path.toLowerCase().endsWith('.m3u8') &&
-          video.canPlayType('application/vnd.apple.mpegurl').isEmpty) {
-        final module = _HlsModule(
-          await importModule(_hlsModuleUrl.toJS).toDart,
-        );
-        if (_generation != generation) return;
-        if (!module.isSupported()) {
-          throw UnsupportedError('HLS requires Media Source Extensions');
+      if (uri.path.toLowerCase().endsWith('.m3u8')) {
+        final hls = await Video360WebHls.create();
+        if (_generation != generation) {
+          hls.dispose();
+          return;
         }
-        final hls = _Hls(module.constructor.callAsConstructor<JSObject>());
         _hls = hls;
-        hls.attachMedia(video);
-        hls.loadSource(uri.toString());
+        hls.load(video, uri.toString(), _publishQuality);
       } else {
         video.src = uri.toString();
       }
@@ -255,6 +257,7 @@ class _Player {
     }
     _clear();
     panorama.dispose();
+    qualities.close();
     events.close();
   }
 }

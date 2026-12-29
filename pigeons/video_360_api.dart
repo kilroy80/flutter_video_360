@@ -15,6 +15,20 @@ class Playback {
   bool playing;
 }
 
+class QualityTrack {
+  QualityTrack(this.id, this.width, this.height, this.bitrate);
+  int id;
+  int width;
+  int height;
+  int bitrate;
+}
+
+class QualitySnapshot {
+  QualitySnapshot(this.tracks, this.current);
+  List<QualityTrack> tracks;
+  QualityTrack? current;
+}
+
 @HostApi()
 abstract class Video360Host {
   void initialize(String url, double width, double height, bool repeatVideo);
@@ -28,6 +42,11 @@ abstract class Video360Host {
   void seekTo(double milliseconds);
   void pan(bool start, double x, double y);
   Playback snapshot();
+  QualitySnapshot qualitySnapshot();
+  void setQuality(int? trackId);
+
+  @asyncCallback
+  Stream<QualitySnapshot> qualityEvents();
 
   @asyncCallback
   Stream<Playback> playbackEvents();

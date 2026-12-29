@@ -5,13 +5,18 @@ import android.net.Uri
 import android.util.AttributeSet
 import android.widget.FrameLayout
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.dash.DefaultDashChunkSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
@@ -25,6 +30,65 @@ import com.kino.video_360.player.createPlayer
 import io.flutter.FlutterInjector
 
 class Video360UIView : FrameLayout, Player.Listener {
+
+    var onQualityChange: (() -> Unit)? = null
+    private var isHls = false
+    private data class Rendition(val group: Tracks.Group, val index: Int, val track: QualityTrack)
+
+    private fun renditions(): List<Rendition> {
+        if (!isHls) return emptyList()
+        val groups = player?.currentTracks?.groups ?: return emptyList()
+        return buildList {
+            for (group in groups) {
+                if (group.type != C.TRACK_TYPE_VIDEO) continue
+                for (index in 0 until group.length) {
+                    if (!group.isTrackSupported(index)) continue
+                    val format = group.getTrackFormat(index)
+                    val track = QualityTrack(size.toLong(), format.width.coerceAtLeast(0).toLong(),
+                        format.height.coerceAtLeast(0).toLong(), format.bitrate.coerceAtLeast(0).toLong())
+                    add(Rendition(group, index, track))
+                }
+            }
+        }
+    }
+
+    fun qualitySnapshot(): QualitySnapshot {
+        val available = renditions()
+        val format = player?.videoFormat
+        val current = format?.let { active ->
+            val matching = available.filter {
+                it.track.width == active.width.toLong() && it.track.height == active.height.toLong()
+            }
+            matching.firstOrNull { it.track.bitrate == active.bitrate.toLong() }?.track
+                ?: matching.singleOrNull()?.track
+                ?: if (isHls && active.width > 0 && active.height > 0)
+                    QualityTrack(-1L, active.width.toLong(), active.height.toLong(), active.bitrate.coerceAtLeast(0).toLong())
+                else null
+        }
+        return QualitySnapshot(available.map { it.track }, current)
+    }
+
+    fun setQuality(trackId: Long?) {
+        val current = player ?: return
+        val builder = current.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+        if (trackId != null) {
+            val entry = renditions().first { it.track.id == trackId }
+            builder.setOverrideForType(TrackSelectionOverride(entry.group.mediaTrackGroup, entry.index))
+        }
+        current.trackSelectionParameters = builder.build()
+    }
+
+    override fun onTracksChanged(tracks: Tracks) { onQualityChange?.invoke() }
+    // Adaptive switches can change bitrate without changing the video dimensions.
+    private val formatListener = object : AnalyticsListener {
+        override fun onVideoInputFormatChanged(
+            eventTime: AnalyticsListener.EventTime,
+            format: Format,
+            decoderReuseEvaluation: DecoderReuseEvaluation?
+        ) {
+            onQualityChange?.invoke()
+        }
+    }
 
     var onChange: (() -> Unit)? = null
 
@@ -111,6 +175,7 @@ class Video360UIView : FrameLayout, Player.Listener {
         playback.requested = autoPlay
         val source = if (url.isBlank()) null else
             buildMediaSource(url, buildDataSourceFactory(context, ""))
+        isHls = source is HlsMediaSource
         if (source == null) {
             releasePlayer()
             return
@@ -120,10 +185,12 @@ class Video360UIView : FrameLayout, Player.Listener {
         val current = player ?: createPlayer(context).also {
             player = it
             it.addListener(this)
+            it.addAnalyticsListener(formatListener)
             vrPlayer.bind(it)
         }
         current.playWhenReady = playback.shouldPlay
         setLoop(repeat)
+        setQuality(null)
         current.setMediaSource(source)
         if (playback.active) current.prepare()
     }
@@ -138,6 +205,7 @@ class Video360UIView : FrameLayout, Player.Listener {
         val current = player ?: return
         player = null
         current.removeListener(this)
+        current.removeAnalyticsListener(formatListener)
         try {
             current.stop()
             vrPlayer.unbind()

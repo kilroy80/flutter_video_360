@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_360/src/video_360_controller.dart';
 import 'package:video_360/src/video_360_source.dart';
+import 'package:video_360/src/video_360_quality.dart';
 import 'package:video_360/src/view/video_360_android_view.dart';
 import 'package:video_360/src/view/video_360_ios_view.dart';
 
@@ -25,6 +26,8 @@ class Video360View extends StatefulWidget {
     this.useSensor = true,
     this.useAndroidViewSurface = true,
     this.onPlayInfo,
+    this.onQualityListChanged,
+    this.onCurrentQualityChanged,
     @Deprecated('Use source instead.') String? url,
     @Deprecated('Use source instead.') String? filePath,
   }) : assert(
@@ -73,6 +76,12 @@ class Video360View extends StatefulWidget {
   /// Optional callback invoked when playback state changes.
   final Video360ControllerPlayInfo? onPlayInfo;
 
+  /// Available HLS renditions. Empty for non-HLS sources.
+  final ValueChanged<List<Video360Quality>>? onQualityListChanged;
+
+  /// Active rendition, including automatic changes. Null until known.
+  final ValueChanged<Video360Quality?>? onCurrentQualityChanged;
+
   @override
   State<Video360View> createState() => _Video360ViewState();
 }
@@ -91,6 +100,10 @@ class _Video360ViewState extends State<Video360View> {
   void didUpdateWidget(Video360View oldWidget) {
     super.didUpdateWidget(oldWidget);
     widget.source?.checkSupported();
+    controller?.updateQualityCallbacks(
+      widget.onQualityListChanged,
+      widget.onCurrentQualityChanged,
+    );
     controller?.updateCallback(widget.onPlayInfo);
     final sensorChanged = widget.useSensor != oldWidget.useSensor;
     if (widget.source != oldWidget.source) {
@@ -170,6 +183,8 @@ class _Video360ViewState extends State<Video360View> {
       loop: widget.loop,
       useSensor: widget.useSensor,
       onPlayInfo: widget.onPlayInfo,
+      onQualityListChanged: widget.onQualityListChanged,
+      onCurrentQualityChanged: widget.onCurrentQualityChanged,
       width: size.width,
       height: size.height,
     );

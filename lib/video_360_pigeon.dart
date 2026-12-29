@@ -1,11 +1,37 @@
 import 'package:flutter/services.dart';
 
 import 'src/video_360_api.g.dart';
+import 'src/video_360_quality.dart';
 import 'src/video_360_play_info.dart';
 import 'video_360_platform_interface.dart';
 
 class PigeonVideo360 extends Video360Platform {
   Video360Host _host(int id) => Video360Host(messageChannelSuffix: '$id');
+
+  Video360QualityState _quality(QualitySnapshot snapshot) {
+    Video360Quality convert(QualityTrack t) => Video360Quality(
+      id: t.id,
+      width: t.width,
+      height: t.height,
+      bitrate: t.bitrate,
+    );
+    return (
+      tracks: List.unmodifiable(snapshot.tracks.map(convert)),
+      current: snapshot.current == null ? null : convert(snapshot.current!),
+    );
+  }
+
+  @override
+  Stream<Video360QualityState> watchQuality(int viewId) =>
+      _host(viewId).qualityEvents().map(_quality);
+
+  @override
+  Future<Video360QualityState> qualitySnapshot(int viewId) async =>
+      _quality(await _host(viewId).qualitySnapshot());
+
+  @override
+  Future<void> setQuality(int viewId, int? trackId) =>
+      _host(viewId).setQuality(trackId);
 
   @override
   Stream<Video360PlayInfo> watch(int viewId) =>

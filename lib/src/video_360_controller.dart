@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:video_360/src/video_360_orientation.dart';
 import 'package:video_360/src/video_360_play_info.dart';
+import 'package:video_360/src/video_360_quality.dart';
 import 'package:video_360/src/video_360_source.dart';
 import 'package:video_360/video_360_platform_interface.dart';
 
@@ -19,6 +21,8 @@ class Video360Controller {
     bool loop = false,
     bool useSensor = true,
     this._onPlayInfo,
+    this._onQualityListChanged,
+    this._onCurrentQualityChanged,
     this.width,
     this.height,
     @Deprecated('Use source instead.') String? url,
@@ -76,6 +80,88 @@ class Video360Controller {
   /// Whether playback repeats automatically when finished.
   bool get loop => _loop;
 
+  ValueChanged<List<Video360Quality>>? _onQualityListChanged;
+  ValueChanged<Video360Quality?>? _onCurrentQualityChanged;
+  StreamSubscription<Video360QualityState>? _qualitySubscription;
+  Video360QualityState? _lastQuality;
+  int _generation = 0;
+  bool _loading = false;
+  Video360Quality? _selectedQuality;
+
+  /// The requested quality, or null for automatic selection.
+  Video360Quality? get selectedQuality => _selectedQuality;
+
+  /// Manual selection sets a preferred maximum on iOS and locks a track elsewhere.
+  Video360QualityMode get qualityMode => _selectedQuality == null
+      ? Video360QualityMode.auto
+      : !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+      ? Video360QualityMode.maximum
+      : Video360QualityMode.fixed;
+
+  /// Returns available HLS renditions, or an empty list until loaded.
+  Future<List<Video360Quality>> getQualityList() async =>
+      (await _quality()).tracks;
+
+  /// The active rendition, which may differ from the requested quality.
+  Future<Video360Quality?> getCurrentQuality() async =>
+      (await _quality()).current;
+
+  Future<Video360QualityState> _quality() async {
+    if (_disposed || _loading || _source == null) return emptyQualityState;
+    final generation = _generation;
+    final state = await _platform.qualitySnapshot(id);
+    return generation == _generation && !_disposed ? state : emptyQualityState;
+  }
+
+  /// Selects a rendition (a preferred maximum on iOS). Pass null for Auto.
+  Future<void> setQuality(Video360Quality? quality) async {
+    if (_disposed || _loading || _source == null) return;
+    final generation = _generation;
+    if (quality != null && !(await getQualityList()).contains(quality)) {
+      if (generation != _generation || _disposed) return;
+      throw ArgumentError.value(
+        quality,
+        'quality',
+        'Unavailable for this source',
+      );
+    }
+    if (_disposed || generation != _generation) return;
+    await _platform.setQuality(id, quality?.id);
+    if (!_disposed && generation == _generation) _selectedQuality = quality;
+  }
+
+  void updateQualityCallbacks(
+    ValueChanged<List<Video360Quality>>? list,
+    ValueChanged<Video360Quality?>? current,
+  ) {
+    if (_disposed) return;
+    final added =
+        (_onQualityListChanged == null && list != null) ||
+        (_onCurrentQualityChanged == null && current != null);
+    _onQualityListChanged = list;
+    _onCurrentQualityChanged = current;
+    if (list == null && current == null || added) {
+      _qualitySubscription?.cancel();
+      _qualitySubscription = null;
+      _lastQuality = null;
+    }
+    if (_loading || (list == null && current == null)) return;
+    final generation = _generation;
+    _qualitySubscription ??= _platform.watchQuality(id).listen((state) {
+      if (_disposed || generation != _generation) return;
+      final old = _lastQuality;
+      _lastQuality = state;
+      if (!listEquals(old?.tracks, state.tracks)) {
+        _onQualityListChanged?.call(state.tracks);
+      }
+      if (!_disposed &&
+          generation == _generation &&
+          (old == null || old.current != state.current)) {
+        _onCurrentQualityChanged?.call(state.current);
+      }
+    });
+  }
+
   int _playbackRequest = 0;
   final _platform = Video360Platform.instance;
   Video360ControllerPlayInfo? _onPlayInfo;
@@ -114,6 +200,12 @@ class Video360Controller {
   }) async {
     if (_disposed) return;
     source?.checkSupported();
+    final generation = ++_generation;
+    _loading = true;
+    _qualitySubscription?.cancel();
+    _qualitySubscription = null;
+    _lastQuality = null;
+    _selectedQuality = null;
     _source = source;
     _autoPlay = autoPlay;
     _loop = loop ?? _loop;
@@ -128,7 +220,9 @@ class Video360Controller {
         _loop,
       ),
     ]);
-    if (_disposed) return;
+    if (_disposed || generation != _generation) return;
+    _loading = false;
+    updateQualityCallbacks(_onQualityListChanged, _onCurrentQualityChanged);
     updateCallback(_onPlayInfo);
     if (autoPlay &&
         source != null &&
@@ -172,6 +266,7 @@ class Video360Controller {
     final subscription = playInfoStream;
     playInfoStream = null;
     try {
+      await _qualitySubscription?.cancel();
       await subscription?.cancel();
     } finally {
       await _platform.dispose(id);

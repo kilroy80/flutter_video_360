@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_360/video_360.dart';
@@ -20,6 +21,72 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   Video360Controller? controller;
   bool loop = false;
+  bool qualityDemo = false;
+  static const panoramaUrl = String.fromEnvironment(
+    'VIDEO_360_URL',
+    defaultValue:
+        'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
+  );
+  static const demoUrl = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+  List<Video360Quality> qualities = const [];
+  Video360Quality? currentQuality;
+
+  Future<void> _chooseQuality(int id) async {
+    final player = controller;
+    if (player == null) return;
+    final quality = qualities.where((q) => q.id == id).firstOrNull;
+    if (id != -1 && quality == null) return;
+    await player.setQuality(quality);
+    if (mounted) setState(() {});
+  }
+
+  Widget _qualityMenu() {
+    final maximum = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final selected = controller?.selectedQuality;
+    final current = currentQuality;
+    final sorted = qualities.toList()
+      ..sort((a, b) => b.height.compareTo(a.height));
+    final label = selected == null
+        ? 'Auto'
+        : maximum
+        ? 'Max'
+        : 'Fixed';
+    return PopupMenuButton<int>(
+      tooltip: 'Video quality',
+      onSelected: _chooseQuality,
+      itemBuilder: (_) => [
+        CheckedPopupMenuItem(
+          value: -1,
+          checked: selected == null,
+          child: const Text('Auto'),
+        ),
+        for (final q in sorted)
+          CheckedPopupMenuItem(
+            value: q.id,
+            checked: selected == q,
+            child: Text(
+              [
+                if (maximum) 'Max',
+                if (q.height > 0) '${q.width} × ${q.height}',
+                if (q.bitrate > 0)
+                  '${(q.bitrate / 1000000).toStringAsFixed(2)} Mbps',
+                if (q.height == 0 && q.bitrate == 0) 'Track ${q.id + 1}',
+              ].join(' '),
+            ),
+          ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+        child: Text(
+          current != null && current.height > 0
+              ? '$label · ${current.height}p'
+              : label,
+          style: const TextStyle(color: _mint, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+
   final fullscreenChanges = Video360Orientation.webFullscreenChanges;
   final progress = ValueNotifier<Video360PlayInfo?>(null);
 
@@ -53,9 +120,11 @@ class _MyAppState extends State<MyApp> {
             fit: StackFit.expand,
             children: [
               Video360View(
-                source: const Video360WebUri(
-                  'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
-                ),
+                source: Video360WebUri(qualityDemo ? demoUrl : panoramaUrl),
+                onQualityListChanged: (list) =>
+                    setState(() => qualities = list),
+                onCurrentQualityChanged: (quality) =>
+                    setState(() => currentQuality = quality),
                 autoPlay: true,
                 loop: loop,
                 onVideo360ViewCreated: (value) {
@@ -114,6 +183,7 @@ class _MyAppState extends State<MyApp> {
                               ),
                             ),
                           ),
+                          if (qualities.length > 1) _qualityMenu(),
                           IconButton(
                             tooltip: loop ? 'Disable loop' : 'Enable loop',
                             icon: const Icon(Icons.repeat_rounded),
@@ -127,15 +197,33 @@ class _MyAppState extends State<MyApp> {
                               color: Colors.white,
                             ),
                             onSelected: (value) {
-                              if (value == 0) {
+                              if (value == -1) {
+                                setState(() {
+                                  qualityDemo = !qualityDemo;
+                                  qualities = const [];
+                                  currentQuality = null;
+                                  progress.value = null;
+                                });
+                              } else if (value == 0) {
                                 controller?.reset();
                               } else {
                                 controller?.jumpTo(value.toDouble());
                               }
                             },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(value: 0, child: Text('Restart')),
+                            itemBuilder: (_) => [
                               PopupMenuItem(
+                                value: -1,
+                                child: Text(
+                                  qualityDemo
+                                      ? 'Back to 360° video'
+                                      : 'Try quality demo (flat video)',
+                                ),
+                              ),
+                              const PopupMenuItem(
+                                value: 0,
+                                child: Text('Restart'),
+                              ),
+                              const PopupMenuItem(
                                 value: 80000,
                                 child: Text('Jump to 1:20'),
                               ),

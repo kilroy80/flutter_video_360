@@ -2,6 +2,13 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'video_360_pigeon.dart';
 import 'src/video_360_play_info.dart';
+import 'src/video_360_quality.dart';
+
+typedef Video360QualityState = ({
+  List<Video360Quality> tracks,
+  Video360Quality? current,
+});
+const emptyQualityState = (tracks: <Video360Quality>[], current: null);
 
 abstract class Video360Platform extends PlatformInterface {
   /// Constructs a Video360Platform.
@@ -23,6 +30,11 @@ abstract class Video360Platform extends PlatformInterface {
     PlatformInterface.verifyToken(instance, _token);
     _instance = instance;
   }
+
+  Stream<Video360QualityState> watchQuality(int viewId) => const Stream.empty();
+  Future<Video360QualityState> qualitySnapshot(int viewId) async =>
+      emptyQualityState;
+  Future<void> setQuality(int viewId, int? trackId) async {}
 
   Stream<Video360PlayInfo> watch(int viewId) => const Stream.empty();
 

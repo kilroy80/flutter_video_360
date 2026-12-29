@@ -4,13 +4,14 @@ Play 360° video in Flutter on Android, iOS and the web. Drag to look around, or
 
 **Want to try it first?** [Run the example app](example/README.md) from a checkout of this repository. It includes playback controls and uses an online video.
 
-[Install](#installation) · [Quick start](#quick-start) · [Video sources](#video-sources) · [View options](#view-options) · [Playback controls](#playback-controls) · [Web setup](#web-setup) · [Troubleshooting](#troubleshooting) · [Full sample](#full-sample)
+[Install](#installation) · [Quick start](#quick-start) · [Video sources](#video-sources) · [View options](#view-options) · [Playback controls](#playback-controls) · [HLS quality](#hls-quality) · [Web setup](#web-setup) · [Troubleshooting](#troubleshooting) · [Full sample](#full-sample)
 
 ## Supported features
 
 | Feature | Android | iOS | Web |
 | --- | --- | --- | --- |
 | MP4 and HLS (`.m3u8`) via `Video360WebUri` | Yes | Yes | Yes |
+| Manual HLS quality selection | Fixed | Preferred maximum (iOS 15+) | Fixed |
 | Bundled MP4 via `Video360AssetUri` | Yes | Yes | Yes |
 | Local MP4 via `Video360FileUri` | Yes | Yes | No |
 | Drag to look around | Touch | Touch | Touch or mouse |
@@ -151,6 +152,8 @@ Use these parameters when creating a `Video360View`. For example, add `autoPlay:
 | `loop` | `false` | Repeat the video when it ends. |
 | `useSensor` | `true` | Combine touch and device motion on mobile. Set to `false` for touch only. |
 | `onPlayInfo` | `null` | Receive [playback updates](#playback-updates) as the video plays or pauses. |
+| `onQualityListChanged` | `null` | Receive the available [HLS quality options](#hls-quality) as a list. |
+| `onCurrentQualityChanged` | `null` | Receive the active rendition, including automatic switches, or `null` when unknown. |
 | `useAndroidViewSurface` | `true` | Use `AndroidViewSurface` for hybrid composition on Android. |
 
 ### Playback updates
@@ -218,6 +221,64 @@ Call these methods on the controller, for example `await controller?.stop()`. Al
 
 On Android and web, seeking preserves the current play or pause state and `reset()` pauses at the beginning. On iOS, seeking and resetting start playback.
 
+## HLS quality
+
+**Auto is the default.** The player adapts to network conditions without any extra code. The plugin never adds a quality menu to your view. To offer a choice, use an HLS master playlist that lists several video qualities. Each version of the same video is called a rendition.
+
+The quick start uses a single rendition. To try the menu, open the [example app](example/README.md#try-the-quality-menu) and select **Try quality demo (flat video)** from the playback options.
+
+### Show an optional menu
+
+Keep these fields in your widget’s `State` class.
+
+```dart
+Video360Controller? controller;
+List<Video360Quality> qualities = const [];
+Video360Quality? current;
+```
+
+Add these arguments to `Video360View`. The first callback supplies the choices. The second reports what the player is showing, even in Auto mode.
+
+```dart
+onVideo360ViewCreated: (player) => controller = player,
+onQualityListChanged: (list) => setState(() => qualities = list),
+onCurrentQualityChanged: (quality) => setState(() => current = quality),
+```
+
+Place this widget in the same `Column` as the player. It hides the menu for MP4, an empty player and a single rendition. The example uses `-1` as a menu value for Auto because selecting a null popup item would dismiss the menu.
+
+```dart
+if (qualities.length > 1)
+  PopupMenuButton<int>(
+    tooltip: 'Video quality',
+    onSelected: (id) async {
+      final choice = qualities.where((q) => q.id == id).firstOrNull;
+      if (id == -1 || choice != null) await controller?.setQuality(choice);
+    },
+    itemBuilder: (_) => [
+      const PopupMenuItem(value: -1, child: Text('Auto')),
+      for (final q in qualities)
+        PopupMenuItem(value: q.id, child: Text('${q.width} × ${q.height}')),
+    ],
+    child: Text(current == null ? 'Quality' : 'Playing ${current!.height}p'),
+  ),
+```
+
+### Control quality without a menu
+
+| Controller API | Behavior |
+| --- | --- |
+| `await controller.getQualityList()` | Returns the available renditions. The list can be empty while the playlist loads. |
+| `await controller.setQuality(choice)` | Requests a rendition from the current list. The switch can take time or briefly buffer. |
+| `await controller.setQuality(null)` | Restores Auto. Loading another source also restores Auto. |
+| `controller.selectedQuality` | The requested rendition, or `null` in Auto mode. |
+| `controller.qualityMode` | Reports `Video360QualityMode.auto`, `.fixed` or `.maximum`. |
+| `await controller.getCurrentQuality()` | Returns the active rendition or `null` while unknown. |
+
+On Android and web, a manual selection fixes the rendition until you return to Auto or load another video. On iOS 15 and later, AVPlayer treats the resolution and bitrate as preferred upper limits. It may play a lower resolution. Label the choice **Max** on iOS. Earlier iOS versions retain automatic playback.
+
+`Video360Quality` provides `width` and `height` in pixels, `bitrate` in bits per second and an `id` local to the current list. Unknown values are zero. When the player can only identify the displayed dimensions, the current quality may have ID `-1`. Always select an entry from the latest list. Passing an unavailable rendition throws `ArgumentError`.
+
 ## Sensor controls
 
 Dragging works on every platform. On Android and iOS, device motion is also enabled by default. Set `useSensor: false` on the view for touch only. To change the setting during playback, call `await controller?.setUseSensor(false)` or `await controller?.setUseSensor(true)`.
@@ -263,7 +324,7 @@ Use `Video360AssetUri` for a declared Flutter asset or `Video360WebUri` for a se
 
 - Serve HTTPS video from HTTPS pages. For cross-origin media, configure Cross-Origin Resource Sharing (CORS) to allow your app’s origin to fetch the video, HLS playlists, segments and keys.
 - Browsers may block autoplay with audio. Provide a Play button that calls `controller.play()` from a user gesture.
-- Browsers with native HLS support play HLS directly. For other browsers, the URL path must end in `.m3u8` and the browser must support Media Source Extensions. Query parameters are fine. The plugin loads [hls.js light 1.7.5](https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs) on demand. If you use a Content Security Policy, allow `https://cdn.jsdelivr.net` in `script-src`.
+- For HLS, use a URL path ending in `.m3u8`. Query parameters are fine. Both JavaScript and WebAssembly builds use [hls.js light 1.7.5](https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs) on demand. The browser must support Media Source Extensions or Managed Media Source. There is no native HLS fallback, so older browsers with only native HLS support cannot play these streams. If you use a Content Security Policy, allow `https://cdn.jsdelivr.net` in `script-src`.
 - Request fullscreen from a user gesture. Both `portrait` and `system` exit fullscreen initiated by the plugin. Use `Video360Orientation.isWebFullscreen` and `Video360Orientation.webFullscreenChanges` to keep controls in sync when the user presses Escape.
 
 ## Troubleshooting
@@ -272,6 +333,7 @@ Use `Video360AssetUri` for a declared Flutter asset or `Video360WebUri` for a se
 | --- | --- |
 | The player stays still after launch. | Tap Play. Playback starts manually by default. For automatic playback, set `autoPlay: true` when loading the source. |
 | There is sound but no visible video. | Give the view a width and height using `Expanded`, `SizedBox` or `AspectRatio`. Check whether the device can decode the video. |
+| No quality menu appears in the example. | Check that the master playlist advertises at least two playable video renditions. A direct media playlist provides no alternatives. |
 | A network video fails on the web. | Check the browser’s Network panel for failed requests. Verify the direct media URL and [web server settings](#web-setup). |
 | A bundled video cannot be found. | Match the spelling and capitalization in `Video360AssetUri` and `pubspec.yaml`. Rebuild after adding assets. |
 | A downloaded file will not open. | Check that the download finished and the file still exists. A picker’s permission may have expired. See [local file access](#local-files-on-android-and-ios). |

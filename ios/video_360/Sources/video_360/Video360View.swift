@@ -12,7 +12,10 @@ final class Video360View: UIView, Video360Host {
     private var player: AVPlayer?
     private var scene: Swifty360View?
     private var endObserver: NSObjectProtocol?
-    private var sinks: [ObjectIdentifier: VideoPigeonEventSink<Playback>] = [:]
+    private var sinks: [ObjectIdentifier: Video360ApiPigeonEventSink<Playback>] = [:]
+    private var qualitySinks: [ObjectIdentifier: Video360ApiPigeonEventSink<QualitySnapshot>] = [:]
+    private var tracks: [QualityTrack] = []
+    private var sizeObserver: NSKeyValueObservation?
     private var timeObserver: Any?
     private var observations: [NSKeyValueObservation] = []
     private var disposed = false
@@ -57,6 +60,9 @@ final class Video360View: UIView, Video360Host {
         self.scene = scene
         addSubview(scene)
         if let item = player.currentItem {
+            if url.pathExtension.lowercased() == "m3u8" {
+                observeQuality(item)
+            }
             endObserver = NotificationCenter.default.addObserver(
                 forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
             ) { [weak self, weak item] _ in
@@ -69,7 +75,63 @@ final class Video360View: UIView, Video360Host {
         observePlayback()
     }
 
-    func playbackEvents(sink: VideoPigeonEventSink<Playback>) -> (() -> Void)? {
+    private func observeQuality(_ item: AVPlayerItem) {
+        guard #available(iOS 15.0, *), let asset = item.asset as? AVURLAsset else { return }
+        sizeObserver = item.observe(\.presentationSize) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.publishQuality() }
+        }
+        Task { @MainActor [weak self, weak item] in
+            guard let variants = try? await asset.load(.variants),
+                  let self = self, let item = item, self.player?.currentItem === item else { return }
+            self.tracks = variants.enumerated().compactMap { index, variant in
+                guard let size = variant.videoAttributes?.presentationSize else { return nil }
+                let rate = variant.peakBitRate ?? variant.averageBitRate ?? 0
+                return QualityTrack(id: Int64(index), width: Int64(size.width), height: Int64(size.height),
+                                    bitrate: rate.isFinite ? Int64(rate) : 0)
+            }
+            self.publishQuality()
+        }
+    }
+
+    func qualitySnapshot() -> QualitySnapshot {
+        var current: QualityTrack?
+        if sizeObserver != nil, let size = player?.currentItem?.presentationSize,
+           size.width > 0, size.height > 0 {
+            let width = Int64(size.width), height = Int64(size.height)
+            let matches = tracks.filter { $0.width == width && $0.height == height }
+            // Presentation size cannot distinguish variants with identical dimensions.
+            current = matches.count == 1 ? matches.first :
+                QualityTrack(id: -1, width: width, height: height, bitrate: 0)
+        }
+        return QualitySnapshot(tracks: tracks, current: current)
+    }
+
+    func setQuality(trackId: Int64?) {
+        guard let item = player?.currentItem else { return }
+        guard let id = trackId else {
+            item.preferredMaximumResolution = .zero
+            item.preferredPeakBitRate = 0
+            return
+        }
+        guard let track = tracks.first(where: { $0.id == id }) else { return }
+        item.preferredMaximumResolution = CGSize(width: CGFloat(track.width), height: CGFloat(track.height))
+        item.preferredPeakBitRate = Double(track.bitrate)
+    }
+
+    func qualityEvents(sink: Video360ApiPigeonEventSink<QualitySnapshot>) -> (() -> Void)? {
+        let id = ObjectIdentifier(sink)
+        qualitySinks[id] = sink
+        sink.success(qualitySnapshot())
+        return { [weak self] in self?.qualitySinks.removeValue(forKey: id) }
+    }
+
+    private func publishQuality() {
+        guard !qualitySinks.isEmpty else { return }
+        let state = qualitySnapshot()
+        for sink in qualitySinks.values { sink.success(state) }
+    }
+
+    func playbackEvents(sink: Video360ApiPigeonEventSink<Playback>) -> (() -> Void)? {
         let id = ObjectIdentifier(sink)
         sinks[id] = sink
         if sinks.count == 1 { observePlayback() }
@@ -157,6 +219,8 @@ final class Video360View: UIView, Video360Host {
     private func clearPlayer() {
         reachedEnd = false
         stopObserving()
+        sizeObserver = nil
+        tracks.removeAll()
         if let token = endObserver { NotificationCenter.default.removeObserver(token) }
         endObserver = nil
         scene?.tearDown()
@@ -171,6 +235,8 @@ final class Video360View: UIView, Video360Host {
         disposed = true
         for sink in Array(sinks.values) { sink.endOfStream() }
         sinks.removeAll()
+        for sink in Array(qualitySinks.values) { sink.endOfStream() }
+        qualitySinks.removeAll()
         clearPlayer()
         Video360HostSetup.setUp(binaryMessenger: messenger, api: nil, messageChannelSuffix: suffix)
     }

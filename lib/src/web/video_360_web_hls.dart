@@ -1,0 +1,93 @@
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
+import 'package:web/web.dart' as web;
+
+import '../../video_360_platform_interface.dart';
+import '../video_360_quality.dart';
+
+const _moduleUrl =
+    'https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs';
+
+extension type _Level(JSObject _) implements JSObject {
+  external int get width;
+  external int get height;
+  external int get bitrate;
+}
+
+extension type _Hls(JSObject _) implements JSObject {
+  external JSArray<_Level> get levels;
+  external int get currentLevel;
+  external set currentLevel(int value);
+  external set loadLevel(int value);
+  external void on(String event, JSFunction listener);
+  external void attachMedia(web.HTMLVideoElement video);
+  external void loadSource(String url);
+  external void destroy();
+}
+
+extension type _Module(JSObject _) implements JSObject {
+  external bool isSupported();
+  @JS('default')
+  external JSFunction get constructor;
+}
+
+/// One hls.js instance per source. Destroying it also removes its event handlers.
+final class Video360WebHls {
+  Video360WebHls._(this._hls);
+  final _Hls _hls;
+
+  static Future<Video360WebHls> create() async {
+    final module = _Module(await importModule(_moduleUrl.toJS).toDart);
+    if (!module.isSupported()) {
+      throw UnsupportedError(
+        'HLS requires Media Source Extensions or Managed Media Source',
+      );
+    }
+    return Video360WebHls._(
+      _Hls(module.constructor.callAsConstructor<JSObject>()),
+    );
+  }
+
+  void load(web.HTMLVideoElement video, String url, void Function() changed) {
+    final listener = changed.toJS;
+    for (final event in [
+      'hlsManifestParsed',
+      'hlsLevelsUpdated',
+      'hlsLevelSwitched',
+    ]) {
+      _hls.on(event, listener);
+    }
+    _hls.attachMedia(video);
+    _hls.loadSource(url);
+  }
+
+  Video360QualityState get snapshot {
+    final levels = _hls.levels.toDart;
+    final tracks = List<Video360Quality>.unmodifiable([
+      for (final (id, level) in levels.indexed)
+        Video360Quality(
+          id: id,
+          width: level.width,
+          height: level.height,
+          bitrate: level.bitrate,
+        ),
+    ]);
+    final current = _hls.currentLevel;
+    return (
+      tracks: tracks,
+      current: current < 0 || current >= tracks.length ? null : tracks[current],
+    );
+  }
+
+  void select(int? id) {
+    if (id == null) {
+      _hls.loadLevel = -1;
+    } else {
+      RangeError.checkValidIndex(id, _hls.levels.toDart);
+      _hls.currentLevel = id;
+    }
+  }
+
+  void dispose() => _hls.destroy();
+}
