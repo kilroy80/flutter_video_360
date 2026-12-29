@@ -88,35 +88,35 @@ void main() {
       Video360View view(Video360Source source) =>
           Video360View(source: source, onVideo360ViewCreated: (_) {});
       const path = '/videos/360.mp4';
-      final first = view(FileUri(path));
-      final rebuilt = view(FileUri(path));
+      final first = view(Video360FileUri(path));
+      final rebuilt = view(Video360FileUri(path));
       expect(first.source, rebuilt.source);
       expect(first.source.hashCode, rebuilt.source.hashCode);
-      expect(first.source, isNot(view(const WebUri(path)).source));
+      expect(first.source, isNot(view(const Video360WebUri(path)).source));
       expect(
         first.source,
-        isNot(view(const FileUri('/videos/other.mp4')).source),
+        isNot(view(const Video360FileUri('/videos/other.mp4')).source),
       );
-      expect(const WebUri(path).location, path);
-      expect(const FileUri(path).location, 'file:///videos/360.mp4');
+      expect(const Video360WebUri(path).location, path);
+      expect(const Video360FileUri(path).location, 'file:///videos/360.mp4');
     },
   );
 
   test('asset keys follow Flutter encoding and reject invalid paths', () {
-    const asset = AssetUri('assets/blue_360.mp4');
+    const asset = Video360AssetUri('assets/blue_360.mp4');
     expect(asset.location, 'flutter-asset:assets/blue_360.mp4');
     expect(
-      const AssetUri('assets/test clip.mp4').location,
+      const Video360AssetUri('assets/test clip.mp4').location,
       'flutter-asset:assets/test%20clip.mp4',
     );
-    expect(asset, isNot(const WebUri('assets/blue_360.mp4')));
+    expect(asset, isNot(const Video360WebUri('assets/blue_360.mp4')));
     for (final key in [
       '',
       '/movie.mp4',
       '../movie.mp4',
       'https://example.org/a.mp4',
     ]) {
-      expect(AssetUri(key).checkSupported, throwsArgumentError);
+      expect(Video360AssetUri(key).checkSupported, throwsArgumentError);
     }
   });
 
@@ -124,19 +124,19 @@ void main() {
     fake.ready.complete();
     final controller = Video360Controller(
       id: 5,
-      source: const WebUri('https://example.org/a.mp4'),
+      source: const Video360WebUri('https://example.org/a.mp4'),
     );
     await controller.load(
-      source: const FileUri('/tmp/file.mp4'),
+      source: const Video360FileUri('/tmp/file.mp4'),
       loop: true,
       useSensor: false,
     );
-    expect(controller.source, const FileUri('/tmp/file.mp4'));
+    expect(controller.source, const Video360FileUri('/tmp/file.mp4'));
     await controller.load(
-      source: const FileUri('content://media/42'),
+      source: const Video360FileUri('content://media/42'),
       autoPlay: true,
     );
-    expect(controller.source, const FileUri('content://media/42'));
+    expect(controller.source, const Video360FileUri('content://media/42'));
     expect(controller.useSensor, isFalse);
     expect(controller.loop, isTrue);
     await controller.load(source: null, autoPlay: true);
@@ -154,7 +154,7 @@ void main() {
   test('loadFile replaces a stream and keeps view settings', () async {
     final controller = Video360Controller(
       id: 2,
-      source: const WebUri('https://example.org/a.mp4'),
+      source: const Video360WebUri('https://example.org/a.mp4'),
       loop: true,
       useSensor: false,
     );
@@ -169,7 +169,10 @@ void main() {
   });
 
   test('defaults to manual playback and plays once', () async {
-    final controller = Video360Controller(id: 1, source: const WebUri('video'));
+    final controller = Video360Controller(
+      id: 1,
+      source: const Video360WebUri('video'),
+    );
     fake.ready.complete();
     await Future<void>.delayed(Duration.zero);
     expect(fake.loads, [false]);
@@ -182,7 +185,7 @@ void main() {
     () async {
       final controller = Video360Controller(
         id: 1,
-        source: const WebUri('video'),
+        source: const Video360WebUri('video'),
         autoPlay: true,
         loop: true,
       );
@@ -202,7 +205,7 @@ void main() {
   test('stop while loading cancels pending autoPlay', () async {
     final controller = Video360Controller(
       id: 1,
-      source: const WebUri('video'),
+      source: const Video360WebUri('video'),
       autoPlay: true,
     );
     await controller.stop();

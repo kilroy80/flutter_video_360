@@ -16,12 +16,14 @@ sealed class Video360Source {
   /// Reject device-only sources before changing an existing web player.
   void checkSupported() {
     if (!kIsWeb) return;
-    if (this is FileUri ||
+    if (this is Video360FileUri ||
         RegExp(
           r'^(file|content|asset|flutter-asset):',
           caseSensitive: false,
         ).hasMatch(value.trimLeft())) {
-      throw UnsupportedError('Web playback requires a WebUri or AssetUri.');
+      throw UnsupportedError(
+        'Web playback requires a Video360WebUri or Video360AssetUri.',
+      );
     }
   }
 
@@ -37,16 +39,16 @@ sealed class Video360Source {
 }
 
 /// A network video URL. Signed URLs are passed through unchanged.
-final class WebUri extends Video360Source {
-  const WebUri(super.value);
+final class Video360WebUri extends Video360Source {
+  const Video360WebUri(super.value);
 
   @override
   String get location => value;
 }
 
 /// An absolute device path, file URI or readable Android content URI.
-final class FileUri extends Video360Source {
-  const FileUri(super.value);
+final class Video360FileUri extends Video360Source {
+  const Video360FileUri(super.value);
 
   @override
   String get location => value.startsWith('/')
@@ -55,8 +57,8 @@ final class FileUri extends Video360Source {
 }
 
 /// A Flutter asset key declared in pubspec.yaml.
-final class AssetUri extends Video360Source {
-  const AssetUri(super.value);
+final class Video360AssetUri extends Video360Source {
+  const Video360AssetUri(super.value);
 
   @override
   // Use the same encoded key as Flutter's PlatformAssetBundle.

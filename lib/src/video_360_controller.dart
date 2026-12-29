@@ -25,7 +25,7 @@ class Video360Controller {
     if (source != null && url != null) {
       throw ArgumentError('Provide only one video source.');
     }
-    final initialSource = source ?? (url == null ? null : WebUri(url));
+    final initialSource = source ?? (url == null ? null : Video360WebUri(url));
     initialSource?.checkSupported();
     unawaited(
       load(
@@ -144,7 +144,7 @@ class Video360Controller {
     bool loop, {
     bool autoPlay = false,
   }) => load(
-    source: WebUri(url),
+    source: Video360WebUri(url),
     width: width,
     height: height,
     loop: loop,
@@ -153,7 +153,7 @@ class Video360Controller {
 
   /// Shorthand for loading a local file with the current view settings.
   Future<void> loadFile(String path, {bool autoPlay = false}) =>
-      load(source: FileUri(path), autoPlay: autoPlay);
+      load(source: Video360FileUri(path), autoPlay: autoPlay);
 
   /// Changes repeat mode without seeking or reloading the video.
   Future<void> setLoop(bool enabled) async {

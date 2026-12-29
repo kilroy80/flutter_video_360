@@ -8,9 +8,9 @@ Play 360° videos in Flutter on Android, iOS and the web. Drag to look around or
 
 | Feature | Android | iOS | Web |
 | --- | --- | --- | --- |
-| MP4 and HLS (`.m3u8`) via `WebUri` | Yes | Yes | Yes |
-| Bundled MP4 via `AssetUri` | Yes | Yes | Yes |
-| Local MP4 via `FileUri` | Yes | Yes | No |
+| MP4 and HLS (`.m3u8`) via `Video360WebUri` | Yes | Yes | Yes |
+| Bundled MP4 via `Video360AssetUri` | Yes | Yes | Yes |
+| Local MP4 via `Video360FileUri` | Yes | Yes | No |
 | Drag to look around | Touch | Touch | Touch or mouse |
 | Optional motion controls | Yes | Yes | No |
 | Play, pause, seek, loop and progress updates | Yes | Yes | Yes |
@@ -53,7 +53,7 @@ void main() {
         child: Column(children: [
           Expanded(
             child: Video360View(
-              source: const WebUri(
+              source: const Video360WebUri(
                 'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
               ),
               onVideo360ViewCreated: (player) => controller = player,
@@ -84,11 +84,11 @@ Choose a source based on where your video lives. Each example below can replace 
 
 | Where is the video? | Source | When to use it |
 | --- | --- | --- |
-| On a server | `WebUri(videoUrl)` | Stream without bundling the video. |
-| In your Flutter project | `AssetUri('assets/videos/tour.mp4')` | Ship a video that is available immediately after installation. |
-| Already on the phone | `FileUri(localFile.path)` | Play a completed download or a file selected by the user. Mobile only. |
+| On a server | `Video360WebUri(videoUrl)` | Stream without bundling the video. |
+| In your Flutter project | `Video360AssetUri('assets/videos/tour.mp4')` | Ship a video that is available immediately after installation. |
+| Already on the phone | `Video360FileUri(localFile.path)` | Play a completed download or a file selected by the user. Mobile only. |
 
-### Network video with WebUri
+### Network video with Video360WebUri
 
 Pass the direct HTTPS URL of an MP4 file or an HLS playlist (`.m3u8`). A link to a page containing a video player usually points to HTML and cannot be played directly.
 
@@ -106,17 +106,17 @@ flutter:
 3. Run `flutter pub get` and restart the app with this source.
 
 ```dart
-source: const AssetUri('assets/videos/tour.mp4'),
+source: const Video360AssetUri('assets/videos/tour.mp4'),
 ```
 
 Use the exact path from `pubspec.yaml`, including any spaces. On mobile, the video works offline and increases the installation size. On the web, Flutter serves the asset with your site. For large videos that users may never watch, consider streaming or downloading them on demand.
 
 ### Local files on Android and iOS
 
-Use `FileUri` when your app already has a readable file. For example, if your download code returns a `dart:io` file named `localFile`, use its absolute path.
+Use `Video360FileUri` when your app already has a readable file. For example, if your download code returns a `dart:io` file named `localFile`, use its absolute path.
 
 ```dart
-source: FileUri(localFile.path),
+source: Video360FileUri(localFile.path),
 ```
 
 **A file path tells the player where to look. It does not grant read access.** For offline playback without a storage permission prompt, download the MP4 into your app’s own Documents or Application Support directory. Your app handles downloads, file selection and permissions. Wait for the download to finish before starting playback.
@@ -127,7 +127,7 @@ source: FileUri(localFile.path),
 | Your app’s cache or temporary directory | Yes, while the file exists. The system may remove it to free space. |
 | A video the user selected in Photos, Files or Downloads | Only while your app has read access. For later playback, copy the selected video into your app’s storage while access is valid. |
 | Another app’s private directory | A path alone cannot open it. Obtain a shared or exported copy. |
-| A file on the browser user’s device | Unsupported. Serve it from a web server and use `WebUri`. |
+| A file on the browser user’s device | Unsupported. Serve it from a web server and use `Video360WebUri`. |
 
 Keep the file readable throughout playback. The plugin passes its location to the native player without loading the entire video into Dart memory.
 
@@ -144,7 +144,7 @@ Use these parameters when creating a `Video360View`. For example, add `autoPlay:
 | `Video360View` parameter | Default | Behavior |
 | --- | --- | --- |
 | `onVideo360ViewCreated` | Required | Receives the controller for this view. |
-| `source` | `null` | A `WebUri`, `AssetUri` or `FileUri`. Omit it to create an empty player. |
+| `source` | `null` | A `Video360WebUri`, `Video360AssetUri` or `Video360FileUri`. Omit it to create an empty player. |
 | `autoPlay` | `false` | Start when a new source loads. Changing this alone leaves playback unchanged. |
 | `loop` | `false` | Repeat the video when it ends. |
 | `useSensor` | `true` | Combine touch and device motion on mobile. Set to `false` for touch only. |
@@ -163,7 +163,7 @@ void onPlayerReady(Video360Controller player) {
 }
 
 Future<void> changeVideo(String videoUrl) async {
-  await controller?.load(source: WebUri(videoUrl), autoPlay: true);
+  await controller?.load(source: Video360WebUri(videoUrl), autoPlay: true);
 }
 ```
 
@@ -249,7 +249,7 @@ Removing a `Video360View` disposes its controller. If you recreate the view, use
 
 ## Web setup
 
-Use `AssetUri` for a declared Flutter asset or `WebUri` for a server URL. A path such as `WebUri('/videos/tour.mp4')` points to a file served by your website. Passing `FileUri` or a device-only `file:` or `content:` URL throws `UnsupportedError`.
+Use `Video360AssetUri` for a declared Flutter asset or `Video360WebUri` for a server URL. A path such as `Video360WebUri('/videos/tour.mp4')` points to a file served by your website. Passing `Video360FileUri` or a device-only `file:` or `content:` URL throws `UnsupportedError`.
 
 - Serve HTTPS video from HTTPS pages. For cross-origin media, configure CORS for the video, HLS playlists, segments and keys.
 - Browsers may block autoplay with audio. Provide a Play button that calls `controller.play()` from a user gesture.
@@ -263,7 +263,7 @@ Use `AssetUri` for a declared Flutter asset or `WebUri` for a server URL. A path
 | The player stays still after launch. | Tap Play. Playback starts manually by default. For automatic playback, set `autoPlay: true` when loading the source. |
 | There is sound but no visible video. | Give the view a width and height using `Expanded`, `SizedBox` or `AspectRatio`. Check whether the device can decode the video. |
 | A network video fails on the web. | Check the browser’s Network panel for failed requests. Verify the direct media URL and [web server settings](#web-setup). |
-| A bundled video cannot be found. | Match the spelling and capitalization in `AssetUri` and `pubspec.yaml`. Rebuild after adding assets. |
+| A bundled video cannot be found. | Match the spelling and capitalization in `Video360AssetUri` and `pubspec.yaml`. Rebuild after adding assets. |
 | A downloaded file will not open. | Check that the download finished and the file still exists. A picker’s permission may have expired. See [local file access](#local-files-on-android-and-ios). |
 | Moving the phone has no effect. | Check `useSensor` and try a physical Android or iOS device with motion sensors. Dragging is available without sensors. |
 | The screen will not rotate. | Check the orientations allowed by the host app and the OS. To follow the app’s normal behavior, omit `setOrientation()`. |
@@ -329,7 +329,7 @@ class _VideoPageState extends State<VideoPage> {
           children: [
             Expanded(
               child: Video360View(
-                source: const WebUri('https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8'),
+                source: const Video360WebUri('https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8'),
                 autoPlay: true,
                 loop: true,
                 onVideo360ViewCreated: (player) {

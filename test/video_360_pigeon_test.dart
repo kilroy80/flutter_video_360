@@ -27,10 +27,13 @@ void main() {
       'https://example.org/video.mp4?token=A%2FB',
       '',
     ];
-    final controller = Video360Controller(id: 7, source: const FileUri(path));
-    await controller.load(source: FileUri(uris[0]));
-    await controller.load(source: FileUri(uris[1]));
-    await controller.load(source: WebUri(uris[2]));
+    final controller = Video360Controller(
+      id: 7,
+      source: const Video360FileUri(path),
+    );
+    await controller.load(source: Video360FileUri(uris[0]));
+    await controller.load(source: Video360FileUri(uris[1]));
+    await controller.load(source: Video360WebUri(uris[2]));
     await controller.load(source: null);
     await controller.dispose();
     final file = Uri.parse(sources.first);

@@ -31,17 +31,17 @@ void main() {
       final player = _WebPlayer();
       Video360Platform.instance = player;
       addTearDown(() => Video360Platform.instance = original);
-      const local = FileUri('/tmp/movie.mp4');
+      const local = Video360FileUri('/tmp/movie.mp4');
       expect(
         () => Video360Controller(id: 1, source: local),
         throwsUnsupportedError,
       );
-      const hosted = WebUri('/videos/movie.mp4');
+      const hosted = Video360WebUri('/videos/movie.mp4');
       final controller = Video360Controller(id: 2, source: hosted);
       for (final source in [
         local,
-        const WebUri('file:///tmp/movie.mp4'),
-        const WebUri('content://media/42'),
+        const Video360WebUri('file:///tmp/movie.mp4'),
+        const Video360WebUri('content://media/42'),
       ]) {
         await expectLater(
           controller.load(source: source),
@@ -50,7 +50,7 @@ void main() {
       }
       expect(controller.source, hosted);
       expect(player.urls, [hosted.value]);
-      const asset = AssetUri('assets/blue_360.mp4');
+      const asset = Video360AssetUri('assets/blue_360.mp4');
       await controller.load(source: asset);
       expect(player.urls.last, 'assets/assets/blue_360.mp4');
       expect(

@@ -43,19 +43,19 @@ class Video360View extends StatefulWidget {
   final String? _legacyUrl;
   final String? _legacyFilePath;
 
-  /// Use [WebUri] for network playback, [FileUri] for a device file, or
-  /// [AssetUri] for a bundled video.
+  /// Use [Video360WebUri] for network playback, [Video360FileUri] for a device file, or
+  /// [Video360AssetUri] for a bundled video.
   Video360Source? get source {
-    if (_legacyUrl != null) return WebUri(_legacyUrl);
-    if (_legacyFilePath != null) return FileUri(_legacyFilePath);
+    if (_legacyUrl != null) return Video360WebUri(_legacyUrl);
+    if (_legacyFilePath != null) return Video360FileUri(_legacyFilePath);
     return _source;
   }
 
   @Deprecated('Use source instead.')
-  String? get url => source is WebUri ? source?.value : null;
+  String? get url => source is Video360WebUri ? source?.value : null;
 
   @Deprecated('Use source instead.')
-  String? get filePath => source is FileUri ? source?.value : null;
+  String? get filePath => source is Video360FileUri ? source?.value : null;
 
   /// Start playback when the initial or replacement source loads.
   final bool autoPlay;

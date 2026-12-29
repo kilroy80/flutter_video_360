@@ -49,7 +49,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Video360View(
-          source: const AssetUri(asset),
+          source: const Video360AssetUri(asset),
           useSensor: false,
           autoPlay: true,
           onVideo360ViewCreated: (value) => controller = value,
@@ -57,12 +57,12 @@ void main() {
       ),
     );
     await verifyPlayback('bundled asset');
-    await controller!.load(source: FileUri(file.path), autoPlay: true);
+    await controller!.load(source: Video360FileUri(file.path), autoPlay: true);
     await verifyPlayback('absolute path');
     await controller!.load(source: null);
     expect(await controller!.getDuration(), 0);
     await controller!.load(
-      source: FileUri(file.uri.toString()),
+      source: Video360FileUri(file.uri.toString()),
       autoPlay: true,
     );
     await verifyPlayback('encoded file URI');
@@ -90,7 +90,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Video360View(
-          source: const AssetUri(asset),
+          source: const Video360AssetUri(asset),
           useSensor: false,
           autoPlay: true,
           loop: false,
