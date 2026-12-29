@@ -25,11 +25,11 @@ For Android or iOS, replace the last command with `flutter run` and select your 
 
 ## Try the quality menu
 
-The default 360° video has one rendition. Open **Playback options** (⋯) and choose **Try quality demo (flat video)**. This switches to a public Mux test stream with several resolutions. It is a conventional flat video, so the panorama projection distorts the image. Use it to test quality switching.
+The initial 360° video has one rendition. Open **Playback options** (⋯) and choose **360° flight (quality demo)**. The [Ultra Light Flight HLS stream](https://videos.electroteque.org/360/hls/ultra_light_flight.m3u8) offers four resolutions (480 × 240, 640 × 320, 960 × 480 and 1024 × 512) and a separate audio playlist. You can drag to look around while switching quality.
 
 1. Tap **Auto** in the top bar. The number beside it shows the current video height in pixels.
 2. Select a resolution. Android and browsers using hls.js request a fixed rendition. Browsers using native HLS stay in Auto and hide this menu. On iOS 15 or later, **Max** sets a preferred upper limit.
-3. Choose **Auto** to resume adaptive playback. Select **Back to 360° video** in the playback options to return to the panorama.
+3. Choose **Auto** to resume adaptive playback. Select **Back to first video** in the playback options to return to the initial stream.
 
 ## Play your own video
 

@@ -235,7 +235,7 @@ On Android and web, seeking preserves the current play or pause state and `reset
 
 **Auto is the default.** The player adapts to network conditions without any extra code. The plugin never adds a quality menu to your view. To offer a choice, use an HLS master playlist that lists several video qualities. Each version of the same video is called a rendition.
 
-The quick start uses a single rendition. To try the menu, open the [example app](example/README.md#try-the-quality-menu) and select **Try quality demo (flat video)** from the playback options.
+The quick start uses a single rendition. To try the menu, open the [example app](example/README.md#try-the-quality-menu) and select **360° flight (quality demo)** from the playback options. The flight stream offers four resolutions from 480 × 240 to 1024 × 512.
 
 ### Show an optional menu
 
@@ -334,7 +334,7 @@ Use `Video360AssetUri` for a declared Flutter asset or `Video360WebUri` for a se
 
 - Serve HTTPS video from HTTPS pages. For cross-origin media, configure Cross-Origin Resource Sharing (CORS) to allow your app’s origin to fetch the video, HLS playlists, segments and keys.
 - Browsers may block autoplay with audio. Provide a Play button that calls `controller.play()` from a user gesture.
-- For HLS, use a URL path ending in `.m3u8`. Query parameters are fine. By default, both JavaScript and WebAssembly builds use [hls.js light 1.7.5](https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs) on demand. If hls.js is unsupported or fails to load, the plugin uses native HLS when the browser supports it. Native playback uses Auto only. The quality list stays empty and the example hides the menu. If you use a Content Security Policy, allow the module origin (by default `https://cdn.jsdelivr.net`) in `script-src`.
+- For HLS, use a URL path ending in `.m3u8`. Query parameters are fine. By default, both JavaScript and WebAssembly builds use [hls.js 1.7.5 (Full)](https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.mjs) on demand. The Full build supports HLS streams with separate audio playlists, including the 360° flight demo. If hls.js is unsupported or fails to load, the plugin uses native HLS when the browser supports it. Native playback uses Auto only. The quality list stays empty and the example hides the menu. If you use a Content Security Policy, allow the module origin (by default `https://cdn.jsdelivr.net`) in `script-src`.
 - Request fullscreen from a user gesture. Both `portrait` and `system` exit fullscreen initiated by the plugin. Use `Video360Orientation.isWebFullscreen` and `Video360Orientation.webFullscreenChanges` to keep controls in sync when the user presses Escape.
 
 ### Use a different CDN or host hls.js yourself
@@ -343,10 +343,10 @@ The default URL is available as `Video360WebConfig.defaultHlsScriptUrl`. To chan
 
 ```dart
 Video360WebConfig.hlsScriptUrl =
-    'https://cdn.example.com/vendor/hls.light.min.mjs';
+    'https://cdn.example.com/vendor/hls.min.mjs';
 ```
 
-For a self-hosted copy at `web/js/hls.light.min.mjs`, set `Video360WebConfig.hlsScriptUrl = 'js/hls.light.min.mjs'`. Relative paths resolve against the page’s base URL. Serve the module with a JavaScript MIME type and allow its origin in your Content Security Policy.
+For a self-hosted copy at `web/js/hls.min.mjs`, set `Video360WebConfig.hlsScriptUrl = 'js/hls.min.mjs'`. Relative paths resolve against the page’s base URL. Serve the module with a JavaScript MIME type and allow its origin in your Content Security Policy.
 
 Call `Video360WebConfig.reset()` or assign `null` to restore the default URL. Changes apply to the next HLS load across all web players. Active streams, MP4 playback and native Android and iOS players are unaffected.
 

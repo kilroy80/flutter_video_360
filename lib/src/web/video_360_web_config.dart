@@ -2,7 +2,7 @@
 /// Configure before runApp. Android and iOS use their native players.
 abstract final class Video360WebConfig {
   static const defaultHlsScriptUrl =
-      'https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs';
+      'https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.mjs';
   static String _scriptUrl = defaultHlsScriptUrl;
 
   /// Full URL of a trusted hls.js ES module, or a self-hosted relative path.

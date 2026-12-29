@@ -21,13 +21,14 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   Video360Controller? controller;
   bool loop = false;
-  bool qualityDemo = false;
+  bool showFlight = false;
   static const panoramaUrl = String.fromEnvironment(
     'VIDEO_360_URL',
     defaultValue:
         'https://naver.github.io/egjs-view360/pano/equirect/m3u8/equi.m3u8',
   );
-  static const demoUrl = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+  static const flightUrl =
+      'https://videos.electroteque.org/360/hls/ultra_light_flight.m3u8';
   List<Video360Quality> qualities = const [];
   Video360Quality? currentQuality;
 
@@ -120,7 +121,7 @@ class _MyAppState extends State<MyApp> {
             fit: StackFit.expand,
             children: [
               Video360View(
-                source: Video360WebUri(qualityDemo ? demoUrl : panoramaUrl),
+                source: Video360WebUri(showFlight ? flightUrl : panoramaUrl),
                 onQualityListChanged: (list) =>
                     setState(() => qualities = list),
                 onCurrentQualityChanged: (quality) =>
@@ -199,7 +200,7 @@ class _MyAppState extends State<MyApp> {
                             onSelected: (value) {
                               if (value == -1) {
                                 setState(() {
-                                  qualityDemo = !qualityDemo;
+                                  showFlight = !showFlight;
                                   qualities = const [];
                                   currentQuality = null;
                                   progress.value = null;
@@ -214,9 +215,9 @@ class _MyAppState extends State<MyApp> {
                               PopupMenuItem(
                                 value: -1,
                                 child: Text(
-                                  qualityDemo
-                                      ? 'Back to 360° video'
-                                      : 'Try quality demo (flat video)',
+                                  showFlight
+                                      ? 'Back to first video'
+                                      : '360° flight (quality demo)',
                                 ),
                               ),
                               const PopupMenuItem(
