@@ -1,4 +1,4 @@
-/// Snapshot of the current playback state reported by the native player.
+/// Snapshot of the current playback state reported by the player.
 class Video360PlayInfo {
   /// Creates a [Video360PlayInfo] snapshot.
   Video360PlayInfo({

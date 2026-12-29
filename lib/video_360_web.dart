@@ -140,7 +140,10 @@ class _Player {
               'video_360: ${video.error?.message ?? "Video unavailable"}',
             );
           }
-          panorama.redraw();
+          // Progress and duration events carry metadata, not new frames.
+          if (event.type != 'timeupdate' && event.type != 'durationchange') {
+            panorama.redraw();
+          }
           _publish();
         }),
       );
@@ -167,7 +170,7 @@ class _Player {
   bool get playing => !video.paused && !video.ended;
 
   void _publish() {
-    if (!events.isClosed) {
+    if (events.hasListener && !events.isClosed) {
       events.add(
         Video360PlayInfo(duration: position, total: total, isPlaying: playing),
       );

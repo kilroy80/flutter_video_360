@@ -57,7 +57,7 @@ class Panorama {
     _initialize();
     redraw();
   }).toJS;
-  late final _resize = web.ResizeObserver((() => redraw()).toJS);
+  late final _resize = web.ResizeObserver(_scheduleDraw.toJS);
   double _yaw = 0, _pitch = 0, _x = 0, _y = 0;
   int? _animation;
   int? _videoFrame;
@@ -68,6 +68,7 @@ class Panorama {
   }).toJS;
   late final _supportsVideoFrames = video.has('requestVideoFrameCallback');
   bool _disposed = false;
+  bool _needsUpload = true;
 
   void _initialize() {
     _program = gl.createProgram()!;
@@ -116,13 +117,19 @@ class Panorama {
         -math.pi / 2,
         math.pi / 2,
       );
-      redraw();
+      _scheduleDraw();
     }
     _x = x;
     _y = y;
   }
 
+  // Camera and size changes reuse the texture until a video frame arrives.
   void redraw() {
+    _needsUpload = true;
+    _scheduleDraw();
+  }
+
+  void _scheduleDraw() {
     if (_disposed || _animation != null) return;
     _animation = web.window.requestAnimationFrame(_onAnimation);
   }
@@ -143,19 +150,23 @@ class Panorama {
     if (canvas.height != h) canvas.height = h;
     gl.viewport(0, 0, w, h);
     if (video.readyState < 2) {
+      _needsUpload = true;
       gl.clear(_GL.COLOR_BUFFER_BIT);
       return;
     }
     gl.uniform2f(_camera, _yaw, _pitch);
     gl.uniform2f(_scale, width / longest, height / longest);
-    gl.texImage2D(
-      _GL.TEXTURE_2D,
-      0,
-      _GL.RGBA,
-      _GL.RGBA.toJS,
-      _GL.UNSIGNED_BYTE.toJS,
-      video,
-    );
+    if (_needsUpload) {
+      gl.texImage2D(
+        _GL.TEXTURE_2D,
+        0,
+        _GL.RGBA,
+        _GL.RGBA.toJS,
+        _GL.UNSIGNED_BYTE.toJS,
+        video,
+      );
+      _needsUpload = false;
+    }
     gl.drawArrays(_GL.TRIANGLES, 0, 3);
     if (!video.paused && !video.ended) {
       if (_supportsVideoFrames) {

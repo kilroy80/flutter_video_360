@@ -8,9 +8,10 @@ import 'package:video_360/video_360_platform_interface.dart';
 /// Callback invoked when updated playback information is received.
 typedef Video360ControllerPlayInfo = void Function(Video360PlayInfo playInfo);
 
-/// Controls a [Video360View] instance and streams playback updates.
+/// Controls one video view and streams playback updates.
+/// Get this controller from the view’s `onVideo360ViewCreated` callback.
 class Video360Controller {
-  /// Creates a controller bound to the native platform view with [id].
+  /// Creates a controller bound to the platform view with [id].
   Video360Controller({
     required this.id,
     Video360Source? source,
@@ -43,7 +44,7 @@ class Video360Controller {
   Video360Source? _source;
   bool _autoPlay = false;
 
-  /// URL, file path or local URI supplied to the latest load.
+  /// Source supplied to the latest [load], or null when cleared.
   Video360Source? get source => _source;
 
   @Deprecated('Use source instead.')
@@ -100,7 +101,8 @@ class Video360Controller {
     }
   }
 
-  /// Load a URL or local file. Pass null to clear the video.
+  /// Loads a network video, bundled asset or local file.
+  /// Pass `source: null` to clear the video. Playback starts manually by default.
   /// Unspecified loop and sensor options retain their current values.
   Future<void> load({
     required Video360Source? source,
@@ -189,27 +191,28 @@ class Video360Controller {
     await _platform.play(id);
   }
 
-  /// Pauses or stops video playback.
+  /// Pauses playback at the current position. Call [play] to resume.
   Future<void> stop() async {
     if (_disposed) return;
     _playbackRequest++;
     await _platform.stop(id);
   }
 
-  /// Resets the video player state.
+  /// Returns to the beginning. Android and web pause, while iOS starts playback.
   Future<void> reset() async {
     if (_disposed) return;
     _playbackRequest++;
     await _platform.reset(id);
   }
 
-  /// Jumps playback directly to [millisecond].
+  /// Jumps to [millisecond] milliseconds from the start of the video.
   Future<void> jumpTo(double millisecond) async {
     if (_disposed) return;
     await _platform.jumpTo(id, millisecond);
   }
 
-  /// Seeks playback relative to or at [millisecond].
+  /// Moves by [millisecond] milliseconds relative to the current position.
+  /// Use a negative value to go back or [jumpTo] for an absolute position.
   Future<void> seekTo(double millisecond) async {
     if (_disposed) return;
     await _platform.seekTo(id, millisecond);

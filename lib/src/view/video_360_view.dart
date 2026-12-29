@@ -36,7 +36,8 @@ class Video360View extends StatefulWidget {
        _legacyUrl = url,
        _legacyFilePath = filePath;
 
-  /// Called with a [Video360Controller] once the native view is ready.
+  /// Called with a [Video360Controller] when the view is created.
+  /// The video may still be loading when this callback runs.
   final Video360ViewCreatedCallback onVideo360ViewCreated;
 
   final Video360Source? _source;

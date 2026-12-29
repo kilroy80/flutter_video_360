@@ -38,7 +38,8 @@ sealed class Video360Source {
   int get hashCode => Object.hash(runtimeType, value);
 }
 
-/// A network video URL. Signed URLs are passed through unchanged.
+/// A network video URL for Android, iOS or web.
+/// On the web, relative URLs resolve against the document base URL.
 final class Video360WebUri extends Video360Source {
   const Video360WebUri(super.value);
 
@@ -46,7 +47,8 @@ final class Video360WebUri extends Video360Source {
   String get location => value;
 }
 
-/// An absolute device path, file URI or readable Android content URI.
+/// A local video on Android or iOS. Web playback is unsupported.
+/// Pass an absolute path, an encoded file URI or a readable Android content URI.
 final class Video360FileUri extends Video360Source {
   const Video360FileUri(super.value);
 
@@ -56,7 +58,7 @@ final class Video360FileUri extends Video360Source {
       : value;
 }
 
-/// A Flutter asset key declared in pubspec.yaml.
+/// A relative asset key declared in `pubspec.yaml`, such as `assets/tour.mp4`.
 final class Video360AssetUri extends Video360Source {
   const Video360AssetUri(super.value);
 
