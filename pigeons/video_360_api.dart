@@ -3,9 +3,9 @@ import 'package:pigeon/pigeon.dart';
 @ConfigurePigeon(
   PigeonOptions(
     dartOut: 'lib/src/video.g.dart',
-    kotlinOut: 'android/src/main/kotlin/com/kino/video_360/Video.g.kt',
+    kotlinOut: 'android/src/main/kotlin/com/kino/video_360/Video360Api.g.kt',
     kotlinOptions: KotlinOptions(package: 'com.kino.video_360'),
-    swiftOut: 'ios/video_360/Sources/video_360/Video.g.swift',
+    swiftOut: 'ios/video_360/Sources/video_360/Video360Api.g.swift',
   ),
 )
 class Playback {
@@ -16,7 +16,7 @@ class Playback {
 }
 
 @HostApi()
-abstract class VideoHost {
+abstract class Video360Host {
   void initialize(String url, double width, double height, bool repeatVideo);
   void setLoop(bool enabled);
   void setUseSensor(bool enabled);

@@ -12,8 +12,8 @@ void main() {
 
   test('native playback encodes local paths exactly once', () async {
     const channel = BasicMessageChannel<Object?>(
-      '$prefix.VideoHost.initialize.7',
-      VideoHost.pigeonChannelCodec,
+      '$prefix.Video360Host.initialize.7',
+      Video360Host.pigeonChannelCodec,
     );
     final sources = <String>[];
     messenger.setMockDecodedMessageHandler<Object?>(channel, (message) async {
@@ -41,8 +41,8 @@ void main() {
 
   test('Pigeon commands use the view suffix and typed snapshot', () async {
     const channel = BasicMessageChannel<Object?>(
-      '$prefix.VideoHost.snapshot.12',
-      VideoHost.pigeonChannelCodec,
+      '$prefix.Video360Host.snapshot.12',
+      Video360Host.pigeonChannelCodec,
     );
     messenger.setMockDecodedMessageHandler<Object?>(
       channel,
@@ -57,13 +57,13 @@ void main() {
   test(
     'host streams isolate views and subscriptions and drop duplicates',
     () async {
-      const codec = VideoHost.pigeonChannelCodec;
+      const codec = Video360Host.pigeonChannelCodec;
       final subscriptions = <int, int>{};
       final cancelled = <int>[];
       final values = <int>[];
       for (final view in [1, 2]) {
         final channel = BasicMessageChannel<Object?>(
-          '$prefix.VideoHost.playbackEvents.$view',
+          '$prefix.Video360Host.playbackEvents.$view',
           codec,
         );
         messenger.setMockDecodedMessageHandler<Object?>(channel, (
@@ -93,7 +93,7 @@ void main() {
       Future<void> emit(int index, int position) async {
         final id = ids[index];
         await messenger.handlePlatformMessage(
-          '$prefix.VideoHost.playbackEvents.${subscriptions[id]}.events',
+          '$prefix.Video360Host.playbackEvents.${subscriptions[id]}.events',
           codec.encodeMessage([
             id,
             0,

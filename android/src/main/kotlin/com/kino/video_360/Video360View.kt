@@ -19,7 +19,7 @@ import io.flutter.plugin.platform.PlatformView
 class Video360View(context: Context,
                    private val messenger: BinaryMessenger,
                    id: Int)
-    : PlatformView, VideoHost {
+    : PlatformView, Video360Host {
 
     private val observer = LifecycleEventObserver { _, event ->
         when (event) {
@@ -43,7 +43,7 @@ class Video360View(context: Context,
     private val videoView = Video360UIView(context)
 
     init {
-        VideoHost.setUp(messenger, this, suffix)
+        Video360Host.setUp(messenger, this, suffix)
 
         val layout = ViewGroup.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
@@ -137,7 +137,7 @@ class Video360View(context: Context,
         handler.removeCallbacks(tick)
         sinks.toList().forEach { it.endOfStream() }
         sinks.clear()
-        VideoHost.setUp(messenger, null, suffix)
+        Video360Host.setUp(messenger, null, suffix)
         videoView.dispose()
     }
 

@@ -5,7 +5,7 @@ import 'src/video_360_play_info.dart';
 import 'video_360_platform_interface.dart';
 
 class PigeonVideo360 extends Video360Platform {
-  VideoHost _host(int id) => VideoHost(messageChannelSuffix: '$id');
+  Video360Host _host(int id) => Video360Host(messageChannelSuffix: '$id');
 
   @override
   Stream<Video360PlayInfo> watch(int viewId) =>

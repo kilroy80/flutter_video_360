@@ -388,11 +388,11 @@ class _PigeonCodec extends StandardMessageCodec {
   }
 }
 
-class VideoHost {
-  /// Constructor for [VideoHost]. The [binaryMessenger] named argument is
+class Video360Host {
+  /// Constructor for [Video360Host]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  VideoHost({
+  Video360Host({
     BinaryMessenger? binaryMessenger,
     String messageChannelSuffix = '',
   }) : pigeonVar_binaryMessenger = binaryMessenger,
@@ -412,7 +412,7 @@ class VideoHost {
     bool repeatVideo,
   ) async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.initialize$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.initialize$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -431,7 +431,7 @@ class VideoHost {
 
   Future<void> setLoop(bool enabled) async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.setLoop$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.setLoop$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -450,7 +450,7 @@ class VideoHost {
 
   Future<void> setUseSensor(bool enabled) async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.setUseSensor$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.setUseSensor$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -469,7 +469,7 @@ class VideoHost {
 
   Future<void> dispose() async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.dispose$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.dispose$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -486,7 +486,7 @@ class VideoHost {
 
   Future<void> play() async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.play$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.play$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -503,7 +503,7 @@ class VideoHost {
 
   Future<void> stop() async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.stop$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.stop$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -520,7 +520,7 @@ class VideoHost {
 
   Future<void> reset() async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.reset$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.reset$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -537,7 +537,7 @@ class VideoHost {
 
   Future<void> jumpTo(double milliseconds) async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.jumpTo$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.jumpTo$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -556,7 +556,7 @@ class VideoHost {
 
   Future<void> seekTo(double milliseconds) async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.seekTo$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.seekTo$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -575,7 +575,7 @@ class VideoHost {
 
   Future<void> pan(bool start, double x, double y) async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.pan$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.pan$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -594,7 +594,7 @@ class VideoHost {
 
   Future<Playback> snapshot() async {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.snapshot$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.snapshot$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -612,7 +612,7 @@ class VideoHost {
 
   Stream<Playback> playbackEvents() {
     final pigeonVar_channelName =
-        'dev.flutter.pigeon.video_360.VideoHost.playbackEvents$pigeonVar_messageChannelSuffix';
+        'dev.flutter.pigeon.video_360.Video360Host.playbackEvents$pigeonVar_messageChannelSuffix';
     return _pigeonChannelStream<Playback>(
       controlChannelName: pigeonVar_channelName,
       codec: pigeonChannelCodec,

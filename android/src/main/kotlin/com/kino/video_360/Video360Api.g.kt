@@ -14,7 +14,7 @@ import io.flutter.plugin.common.StandardMessageCodec
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicReference
-private object VideoPigeonUtils {
+private object Video360ApiPigeonUtils {
 
   fun wrapResult(result: Any?): List<Any?> {
     return listOf(result)
@@ -193,7 +193,7 @@ class FlutterError (
   val details: Any? = null
 ) : RuntimeException()
 
-private class VideoPigeonStreamRegistry {
+private class Video360ApiPigeonStreamRegistry {
   companion object {
     const val DATA_FRAME_KIND = 0L
     const val ERROR_FRAME_KIND = 1L
@@ -212,7 +212,7 @@ private class VideoPigeonStreamRegistry {
     } catch (exception: Throwable) {
       // Guard Log.e against non-Robolectric JVM unit tests where android.util.Log is unmocked.
       try {
-        Log.e("VideoPigeonStreamRegistry", "Failed to cancel stream subscription", exception)
+        Log.e("Video360ApiPigeonStreamRegistry", "Failed to cancel stream subscription", exception)
       } catch (_: RuntimeException) {}
     }
   }
@@ -318,14 +318,14 @@ private class VideoPigeonStreamRegistry {
               cancel(binaryMessenger, eventsChannelName, subscriptionId)
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
         reply.reply(wrapped)
         return@setMessageHandler
       }
       if (action != "listen") {
         reply.reply(
-            VideoPigeonUtils.wrapError(
+            Video360ApiPigeonUtils.wrapError(
                 FlutterError(
                     "invalid-action", "Unknown stream control action: $action", null)))
         return@setMessageHandler
@@ -334,7 +334,7 @@ private class VideoPigeonStreamRegistry {
         onListen(eventsChannel, eventsChannelName, subscriptionId, request)
         reply.reply(listOf(null))
       } catch (exception: Throwable) {
-        reply.reply(VideoPigeonUtils.wrapError(exception))
+        reply.reply(Video360ApiPigeonUtils.wrapError(exception))
       }
     }
   }
@@ -343,7 +343,7 @@ private class VideoPigeonStreamRegistry {
       binaryMessenger: BinaryMessenger,
       channelName: String,
       codec: MessageCodec<Any?>,
-      starter: ((List<Any?>, VideoPigeonEventSink<T>) -> AutoCloseable?)?,
+      starter: ((List<Any?>, Video360ApiPigeonEventSink<T>) -> AutoCloseable?)?,
   ) {
     setUpControlChannel(
         binaryMessenger,
@@ -364,9 +364,9 @@ private class VideoPigeonStreamRegistry {
       eventsChannel: BasicMessageChannel<Any?>,
       eventsChannelName: String,
       subscriptionId: Long,
-      starter: (VideoPigeonEventSink<T>) -> AutoCloseable?,
+      starter: (Video360ApiPigeonEventSink<T>) -> AutoCloseable?,
   ) {
-    val sink = VideoPigeonEventSink<T>(subscriptionId, eventsChannel)
+    val sink = Video360ApiPigeonEventSink<T>(subscriptionId, eventsChannel)
     val registrationToken =
         register(binaryMessenger, eventsChannelName, subscriptionId) { sink.close() }
     sink.attachOnClosed { remove(binaryMessenger, eventsChannelName, subscriptionId, registrationToken) }
@@ -382,7 +382,7 @@ private class VideoPigeonStreamRegistry {
 }
 
 /** Sink passed to `@asyncCallback` stream methods to emit typed events, errors, or completion. */
-class VideoPigeonEventSink<T>
+class Video360ApiPigeonEventSink<T>
 internal constructor(
     private val subscriptionId: Long,
     channel: BasicMessageChannel<Any?>,
@@ -417,7 +417,7 @@ internal constructor(
     } catch (exception: Throwable) {
       // Guard Log.e against non-Robolectric JVM unit tests where android.util.Log is unmocked.
       try {
-        Log.e("VideoPigeonEventSink", "Failed to close stream sink handle", exception)
+        Log.e("Video360ApiPigeonEventSink", "Failed to close stream sink handle", exception)
       } catch (_: RuntimeException) {}
     }
   }
@@ -443,7 +443,7 @@ internal constructor(
     val ch = channelRef.get() ?: return
     dispatchToMain {
       if (channelRef.get() != null) {
-        ch.send(listOf(subscriptionId, VideoPigeonStreamRegistry.DATA_FRAME_KIND, value))
+        ch.send(listOf(subscriptionId, Video360ApiPigeonStreamRegistry.DATA_FRAME_KIND, value))
       }
     }
   }
@@ -452,7 +452,7 @@ internal constructor(
     terminate(
         listOf(
             subscriptionId,
-            VideoPigeonStreamRegistry.ERROR_FRAME_KIND,
+            Video360ApiPigeonStreamRegistry.ERROR_FRAME_KIND,
             code,
             message,
             details,
@@ -460,7 +460,7 @@ internal constructor(
   }
 
   fun endOfStream() {
-    terminate(listOf(subscriptionId, VideoPigeonStreamRegistry.DONE_FRAME_KIND))
+    terminate(listOf(subscriptionId, Video360ApiPigeonStreamRegistry.DONE_FRAME_KIND))
   }
 
   private fun terminate(frame: List<Any?>) {
@@ -554,21 +554,21 @@ data class Playback (
       return true
     }
     val other = other as Playback
-    return VideoPigeonUtils.deepEquals(this.position, other.position) && VideoPigeonUtils.deepEquals(this.duration, other.duration) && VideoPigeonUtils.deepEquals(this.playing, other.playing)
+    return Video360ApiPigeonUtils.deepEquals(this.position, other.position) && Video360ApiPigeonUtils.deepEquals(this.duration, other.duration) && Video360ApiPigeonUtils.deepEquals(this.playing, other.playing)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
-    result = 31 * result + VideoPigeonUtils.deepHash(this.position)
-    result = 31 * result + VideoPigeonUtils.deepHash(this.duration)
-    result = 31 * result + VideoPigeonUtils.deepHash(this.playing)
+    result = 31 * result + Video360ApiPigeonUtils.deepHash(this.position)
+    result = 31 * result + Video360ApiPigeonUtils.deepHash(this.duration)
+    result = 31 * result + Video360ApiPigeonUtils.deepHash(this.playing)
     return result
   }
   override fun toString(): String {
     return "Playback(position=$position, duration=$duration, playing=$playing)"
   }
 }
-private open class VideoPigeonCodec : StandardMessageCodec() {
+private open class Video360ApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
       129.toByte() -> {
@@ -591,7 +591,7 @@ private open class VideoPigeonCodec : StandardMessageCodec() {
 }
 
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
-interface VideoHost {
+interface Video360Host {
   fun initialize(url: String, width: Double, height: Double, repeatVideo: Boolean)
   fun setLoop(enabled: Boolean)
   fun setUseSensor(enabled: Boolean)
@@ -603,21 +603,21 @@ interface VideoHost {
   fun seekTo(milliseconds: Double)
   fun pan(start: Boolean, x: Double, y: Double)
   fun snapshot(): Playback
-  fun playbackEvents(sink: VideoPigeonEventSink<Playback>): AutoCloseable?
+  fun playbackEvents(sink: Video360ApiPigeonEventSink<Playback>): AutoCloseable?
 
   companion object {
-    private val streamRegistry = VideoPigeonStreamRegistry()
+    private val streamRegistry = Video360ApiPigeonStreamRegistry()
 
-    /** The codec used by VideoHost. */
+    /** The codec used by Video360Host. */
     val codec: MessageCodec<Any?> by lazy {
-      VideoPigeonCodec()
+      Video360ApiPigeonCodec()
     }
-    /** Sets up an instance of `VideoHost` to handle messages through the `binaryMessenger`. */
+    /** Sets up an instance of `Video360Host` to handle messages through the `binaryMessenger`. */
     @JvmOverloads
-    fun setUp(binaryMessenger: BinaryMessenger, api: VideoHost?, messageChannelSuffix: String = "") {
+    fun setUp(binaryMessenger: BinaryMessenger, api: Video360Host?, messageChannelSuffix: String = "") {
       val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.initialize$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.initialize$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
@@ -629,7 +629,7 @@ interface VideoHost {
               api.initialize(urlArg, widthArg, heightArg, repeatVideoArg)
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -638,7 +638,7 @@ interface VideoHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.setLoop$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.setLoop$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
@@ -647,7 +647,7 @@ interface VideoHost {
               api.setLoop(enabledArg)
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -656,7 +656,7 @@ interface VideoHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.setUseSensor$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.setUseSensor$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
@@ -665,7 +665,7 @@ interface VideoHost {
               api.setUseSensor(enabledArg)
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -674,14 +674,14 @@ interface VideoHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.dispose$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.dispose$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               api.dispose()
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -690,14 +690,14 @@ interface VideoHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.play$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.play$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               api.play()
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -706,14 +706,14 @@ interface VideoHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.stop$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.stop$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               api.stop()
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -722,14 +722,14 @@ interface VideoHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.reset$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.reset$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               api.reset()
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -738,7 +738,7 @@ interface VideoHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.jumpTo$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.jumpTo$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
@@ -747,7 +747,7 @@ interface VideoHost {
               api.jumpTo(millisecondsArg)
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -756,7 +756,7 @@ interface VideoHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.seekTo$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.seekTo$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
@@ -765,7 +765,7 @@ interface VideoHost {
               api.seekTo(millisecondsArg)
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -774,7 +774,7 @@ interface VideoHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.pan$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.pan$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
@@ -785,7 +785,7 @@ interface VideoHost {
               api.pan(startArg, xArg, yArg)
               listOf(null)
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -794,13 +794,13 @@ interface VideoHost {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.VideoHost.snapshot$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.video_360.Video360Host.snapshot$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.snapshot())
             } catch (exception: Throwable) {
-              VideoPigeonUtils.wrapError(exception)
+              Video360ApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
           }
@@ -810,7 +810,7 @@ interface VideoHost {
       }
       streamRegistry.setUpCallbackChannel<Playback>(
         binaryMessenger,
-        "dev.flutter.pigeon.video_360.VideoHost.playbackEvents$separatedMessageChannelSuffix",
+        "dev.flutter.pigeon.video_360.Video360Host.playbackEvents$separatedMessageChannelSuffix",
         codec,
         if (api == null) null else { _, sink ->
           api.playbackEvents(sink)

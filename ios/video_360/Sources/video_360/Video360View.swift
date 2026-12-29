@@ -6,7 +6,7 @@ import AVFoundation
 import Swifty360Player
 #endif
 
-final class Video360View: UIView, VideoHost {
+final class Video360View: UIView, Video360Host {
     private let messenger: FlutterBinaryMessenger
     private let suffix: String
     private var player: AVPlayer?
@@ -24,7 +24,7 @@ final class Video360View: UIView, VideoHost {
         self.messenger = messenger
         suffix = viewId
         super.init(frame: .zero)
-        VideoHostSetup.setUp(binaryMessenger: messenger, api: self, messageChannelSuffix: suffix)
+        Video360HostSetup.setUp(binaryMessenger: messenger, api: self, messageChannelSuffix: suffix)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -172,6 +172,6 @@ final class Video360View: UIView, VideoHost {
         for sink in Array(sinks.values) { sink.endOfStream() }
         sinks.removeAll()
         clearPlayer()
-        VideoHostSetup.setUp(binaryMessenger: messenger, api: nil, messageChannelSuffix: suffix)
+        Video360HostSetup.setUp(binaryMessenger: messenger, api: nil, messageChannelSuffix: suffix)
     }
 }

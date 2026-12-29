@@ -55,7 +55,7 @@ private func wrapError(_ error: Any) -> [Any?] {
   ]
 }
 
-enum VideoPigeonInternal {
+enum Video360ApiPigeonInternal {
   static func isNullish(_ value: Any?) -> Bool {
     guard let innerValue = value else {
       return true
@@ -184,14 +184,14 @@ private func nilOrValue<T>(_ value: Any?) -> T? {
 }
 
 
-private final class VideoPigeonMessageBox: @unchecked Sendable {
+private final class Video360ApiPigeonMessageBox: @unchecked Sendable {
   let value: [Any?]
   init(_ value: [Any?]) {
     self.value = value
   }
 }
 
-private final class VideoPigeonChannelBox: @unchecked Sendable {
+private final class Video360ApiPigeonChannelBox: @unchecked Sendable {
   private let channel: FlutterBasicMessageChannel
   private let lock = NSLock()
   private var closed = false
@@ -226,7 +226,7 @@ private final class VideoPigeonChannelBox: @unchecked Sendable {
       }
       completion?()
     } else {
-      let boxed = VideoPigeonMessageBox(message)
+      let boxed = Video360ApiPigeonMessageBox(message)
       DispatchQueue.main.async {
         if !self.isClosed {
           self.channel.sendMessage(boxed.value)
@@ -240,7 +240,7 @@ private final class VideoPigeonChannelBox: @unchecked Sendable {
   }
 }
 
-private final class VideoPigeonStreamRegistry: @unchecked Sendable {
+private final class Video360ApiPigeonStreamRegistry: @unchecked Sendable {
   static let dataFrameKind: Int64 = 0
   static let errorFrameKind: Int64 = 1
   static let doneFrameKind: Int64 = 2
@@ -397,7 +397,7 @@ private final class VideoPigeonStreamRegistry: @unchecked Sendable {
     binaryMessenger: FlutterBinaryMessenger,
     channelName: String,
     codec: FlutterStandardMessageCodec,
-    onListen: (([Any?], VideoPigeonEventSink<Element>) -> (() -> Void)?)?
+    onListen: (([Any?], Video360ApiPigeonEventSink<Element>) -> (() -> Void)?)?
   ) {
     setUpControlChannel(
       binaryMessenger: binaryMessenger,
@@ -410,7 +410,7 @@ private final class VideoPigeonStreamRegistry: @unchecked Sendable {
             eventsChannelName: eventsChannelName,
             messengerKey: messengerKey,
             subscriptionId: subscriptionId
-          ) { (sink: VideoPigeonEventSink<Element>) in
+          ) { (sink: Video360ApiPigeonEventSink<Element>) in
             handler(request, sink)
           }
         }
@@ -423,10 +423,10 @@ private final class VideoPigeonStreamRegistry: @unchecked Sendable {
     eventsChannelName: String,
     messengerKey: Int64,
     subscriptionId: Int64,
-    starter: (VideoPigeonEventSink<Element>) -> (() -> Void)?
+    starter: (Video360ApiPigeonEventSink<Element>) -> (() -> Void)?
   ) {
-    let channelBox = VideoPigeonChannelBox(eventsChannel)
-    let sink = VideoPigeonEventSink<Element>(
+    let channelBox = Video360ApiPigeonChannelBox(eventsChannel)
+    let sink = Video360ApiPigeonEventSink<Element>(
       subscriptionId: subscriptionId, channelBox: channelBox)
     let registrationToken = register(
       messengerKey: messengerKey, channelName: eventsChannelName, subscriptionId: subscriptionId
@@ -448,17 +448,17 @@ private final class VideoPigeonStreamRegistry: @unchecked Sendable {
 }
 
 /// Sink passed to `@asyncCallback` stream methods to emit typed events, errors, or completion.
-final class VideoPigeonEventSink<ReturnType>: @unchecked Sendable {
+final class Video360ApiPigeonEventSink<ReturnType>: @unchecked Sendable {
   private let subscriptionId: Int64
   private let lock = NSLock()
-  private var channelBox: VideoPigeonChannelBox?
+  private var channelBox: Video360ApiPigeonChannelBox?
   private var onClosed: (@Sendable () -> Void)?
   private var cancelCallback: (() -> Void)?
   private var terminated = false
 
   fileprivate init(
     subscriptionId: Int64,
-    channelBox: VideoPigeonChannelBox
+    channelBox: Video360ApiPigeonChannelBox
   ) {
     self.subscriptionId = subscriptionId
     self.channelBox = channelBox
@@ -487,26 +487,26 @@ final class VideoPigeonEventSink<ReturnType>: @unchecked Sendable {
   }
 
   func success(_ value: ReturnType) {
-    let currentBox = lock.withLock { () -> VideoPigeonChannelBox? in
+    let currentBox = lock.withLock { () -> Video360ApiPigeonChannelBox? in
       guard !terminated else { return nil }
       return channelBox
     }
-    currentBox?.send([subscriptionId, VideoPigeonStreamRegistry.dataFrameKind, value])
+    currentBox?.send([subscriptionId, Video360ApiPigeonStreamRegistry.dataFrameKind, value])
   }
 
   func error(code: String, message: String? = nil, details: Any? = nil) {
     terminate(frame: [
-      subscriptionId, VideoPigeonStreamRegistry.errorFrameKind, code, message, details,
+      subscriptionId, Video360ApiPigeonStreamRegistry.errorFrameKind, code, message, details,
     ])
   }
 
   func endOfStream() {
-    terminate(frame: [subscriptionId, VideoPigeonStreamRegistry.doneFrameKind])
+    terminate(frame: [subscriptionId, Video360ApiPigeonStreamRegistry.doneFrameKind])
   }
 
   private func terminate(frame: [Any?]) {
     let result = lock.withLock {
-      () -> (VideoPigeonChannelBox?, (@Sendable () -> Void)?, (() -> Void)?)? in
+      () -> (Video360ApiPigeonChannelBox?, (@Sendable () -> Void)?, (() -> Void)?)? in
       guard !terminated else { return nil }
       terminated = true
       let current = (channelBox, onClosed, cancelCallback)
@@ -526,7 +526,7 @@ final class VideoPigeonEventSink<ReturnType>: @unchecked Sendable {
 
   fileprivate func close() {
     let result = lock.withLock {
-      () -> (VideoPigeonChannelBox?, (@Sendable () -> Void)?, (() -> Void)?)? in
+      () -> (Video360ApiPigeonChannelBox?, (@Sendable () -> Void)?, (() -> Void)?)? in
       guard !terminated else { return nil }
       terminated = true
       let current = (channelBox, onClosed, cancelCallback)
@@ -573,14 +573,14 @@ struct Playback: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return VideoPigeonInternal.deepEquals(lhs.position, rhs.position) && VideoPigeonInternal.deepEquals(lhs.duration, rhs.duration) && VideoPigeonInternal.deepEquals(lhs.playing, rhs.playing)
+    return Video360ApiPigeonInternal.deepEquals(lhs.position, rhs.position) && Video360ApiPigeonInternal.deepEquals(lhs.duration, rhs.duration) && Video360ApiPigeonInternal.deepEquals(lhs.playing, rhs.playing)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("Playback")
-    VideoPigeonInternal.deepHash(value: position, hasher: &hasher)
-    VideoPigeonInternal.deepHash(value: duration, hasher: &hasher)
-    VideoPigeonInternal.deepHash(value: playing, hasher: &hasher)
+    Video360ApiPigeonInternal.deepHash(value: position, hasher: &hasher)
+    Video360ApiPigeonInternal.deepHash(value: duration, hasher: &hasher)
+    Video360ApiPigeonInternal.deepHash(value: playing, hasher: &hasher)
   }
 
   public var description: String {
@@ -588,7 +588,7 @@ struct Playback: Hashable, CustomStringConvertible {
   }
 }
 
-private class VideoPigeonCodecReader: FlutterStandardReader {
+private class Video360ApiPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
     case 129:
@@ -599,7 +599,7 @@ private class VideoPigeonCodecReader: FlutterStandardReader {
   }
 }
 
-private class VideoPigeonCodecWriter: FlutterStandardWriter {
+private class Video360ApiPigeonCodecWriter: FlutterStandardWriter {
   override func writeValue(_ value: Any) {
     if let value = value as? Playback {
       super.writeByte(129)
@@ -610,22 +610,22 @@ private class VideoPigeonCodecWriter: FlutterStandardWriter {
   }
 }
 
-private class VideoPigeonCodecReaderWriter: FlutterStandardReaderWriter {
+private class Video360ApiPigeonCodecReaderWriter: FlutterStandardReaderWriter {
   override func reader(with data: Data) -> FlutterStandardReader {
-    return VideoPigeonCodecReader(data: data)
+    return Video360ApiPigeonCodecReader(data: data)
   }
 
   override func writer(with data: NSMutableData) -> FlutterStandardWriter {
-    return VideoPigeonCodecWriter(data: data)
+    return Video360ApiPigeonCodecWriter(data: data)
   }
 }
 
-class VideoPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
-  static let shared = VideoPigeonCodec(readerWriter: VideoPigeonCodecReaderWriter())
+class Video360ApiPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
+  static let shared = Video360ApiPigeonCodec(readerWriter: Video360ApiPigeonCodecReaderWriter())
 }
 
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
-protocol VideoHost {
+protocol Video360Host {
   func initialize(url: String, width: Double, height: Double, repeatVideo: Bool) throws
   func setLoop(enabled: Bool) throws
   func setUseSensor(enabled: Bool) throws
@@ -637,17 +637,17 @@ protocol VideoHost {
   func seekTo(milliseconds: Double) throws
   func pan(start: Bool, x: Double, y: Double) throws
   func snapshot() throws -> Playback
-  func playbackEvents(sink: VideoPigeonEventSink<Playback>) -> (() -> Void)?
+  func playbackEvents(sink: Video360ApiPigeonEventSink<Playback>) -> (() -> Void)?
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
-class VideoHostSetup {
-  private static let streamRegistry = VideoPigeonStreamRegistry()
-  static var codec: FlutterStandardMessageCodec { VideoPigeonCodec.shared }
-  /// Sets up an instance of `VideoHost` to handle messages through the `binaryMessenger`.
-  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: VideoHost?, messageChannelSuffix: String = "") {
+class Video360HostSetup {
+  private static let streamRegistry = Video360ApiPigeonStreamRegistry()
+  static var codec: FlutterStandardMessageCodec { Video360ApiPigeonCodec.shared }
+  /// Sets up an instance of `Video360Host` to handle messages through the `binaryMessenger`.
+  static func setUp(binaryMessenger: FlutterBinaryMessenger, api: Video360Host?, messageChannelSuffix: String = "") {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
-    let initializeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.initialize\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let initializeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.initialize\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       initializeChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -665,7 +665,7 @@ class VideoHostSetup {
     } else {
       initializeChannel.setMessageHandler(nil)
     }
-    let setLoopChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.setLoop\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let setLoopChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.setLoop\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       setLoopChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -680,7 +680,7 @@ class VideoHostSetup {
     } else {
       setLoopChannel.setMessageHandler(nil)
     }
-    let setUseSensorChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.setUseSensor\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let setUseSensorChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.setUseSensor\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       setUseSensorChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -695,7 +695,7 @@ class VideoHostSetup {
     } else {
       setUseSensorChannel.setMessageHandler(nil)
     }
-    let disposeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.dispose\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let disposeChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.dispose\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       disposeChannel.setMessageHandler { _, reply in
         do {
@@ -708,7 +708,7 @@ class VideoHostSetup {
     } else {
       disposeChannel.setMessageHandler(nil)
     }
-    let playChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.play\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let playChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.play\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       playChannel.setMessageHandler { _, reply in
         do {
@@ -721,7 +721,7 @@ class VideoHostSetup {
     } else {
       playChannel.setMessageHandler(nil)
     }
-    let stopChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.stop\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let stopChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.stop\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       stopChannel.setMessageHandler { _, reply in
         do {
@@ -734,7 +734,7 @@ class VideoHostSetup {
     } else {
       stopChannel.setMessageHandler(nil)
     }
-    let resetChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.reset\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let resetChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.reset\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       resetChannel.setMessageHandler { _, reply in
         do {
@@ -747,7 +747,7 @@ class VideoHostSetup {
     } else {
       resetChannel.setMessageHandler(nil)
     }
-    let jumpToChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.jumpTo\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let jumpToChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.jumpTo\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       jumpToChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -762,7 +762,7 @@ class VideoHostSetup {
     } else {
       jumpToChannel.setMessageHandler(nil)
     }
-    let seekToChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.seekTo\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let seekToChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.seekTo\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       seekToChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -777,7 +777,7 @@ class VideoHostSetup {
     } else {
       seekToChannel.setMessageHandler(nil)
     }
-    let panChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.pan\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let panChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.pan\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       panChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
@@ -794,7 +794,7 @@ class VideoHostSetup {
     } else {
       panChannel.setMessageHandler(nil)
     }
-    let snapshotChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.VideoHost.snapshot\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let snapshotChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.video_360.Video360Host.snapshot\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       snapshotChannel.setMessageHandler { _, reply in
         do {
@@ -809,10 +809,10 @@ class VideoHostSetup {
     }
     streamRegistry.setUpCallbackChannel(
       binaryMessenger: binaryMessenger,
-      channelName: "dev.flutter.pigeon.video_360.VideoHost.playbackEvents\(channelSuffix)",
+      channelName: "dev.flutter.pigeon.video_360.Video360Host.playbackEvents\(channelSuffix)",
       codec: codec,
       onListen: api.map { api in
-        { (_: [Any?], sink: VideoPigeonEventSink<Playback>) in
+        { (_: [Any?], sink: Video360ApiPigeonEventSink<Playback>) in
           return api.playbackEvents(sink: sink)
         }
       }
