@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import 'fullscreen_stub.dart'
-    if (dart.library.js_interop) 'web/fullscreen.dart'
+import 'platform/video_360_fullscreen_stub.dart'
+    if (dart.library.js_interop) 'web/video_360_web_fullscreen.dart'
     as browser;
 
 /// Requests a native orientation for the window containing the player.

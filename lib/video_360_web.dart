@@ -8,7 +8,7 @@ import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 import 'package:web/web.dart' as web;
 
 import 'src/video_360_play_info.dart';
-import 'src/web/panorama.dart';
+import 'src/web/video_360_web_panorama.dart';
 import 'video_360_platform_interface.dart';
 
 const _hlsModuleUrl =

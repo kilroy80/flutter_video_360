@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 
-import 'asset_location.dart'
-    if (dart.library.js_interop) 'web/asset_location.dart';
+import 'platform/video_360_asset_location.dart'
+    if (dart.library.js_interop) 'web/video_360_web_asset_location.dart';
 
 /// A video location for a 360-degree player.
 sealed class Video360Source {
