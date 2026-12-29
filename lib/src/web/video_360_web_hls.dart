@@ -24,6 +24,13 @@ extension type _Hls(JSObject _) implements JSObject {
   external void destroy();
 }
 
+@JS('Hls')
+external _GlobalHls? get _globalHls;
+
+extension type _GlobalHls(JSFunction _) implements JSFunction {
+  external bool isSupported();
+}
+
 extension type _Module(JSObject _) implements JSObject {
   external bool isSupported();
   @JS('default')
@@ -42,6 +49,15 @@ final class Video360WebHls {
     bool supportsNative() =>
         canPlayType('application/vnd.apple.mpegurl').isNotEmpty ||
         canPlayType('application/x-mpegURL').isNotEmpty;
+
+    try {
+      final global = _globalHls;
+      if (global != null && global.isSupported()) {
+        return Video360WebHls._(_Hls(global.callAsConstructor<JSObject>()));
+      }
+    } catch (_) {
+      // A broken or incompatible global should not prevent module loading.
+    }
 
     try {
       final url = Video360WebConfig.hlsScriptUrl;

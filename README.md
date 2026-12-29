@@ -339,6 +339,8 @@ Use `Video360WebUri` for hosted videos or `Video360AssetUri` for Flutter assets.
 
 ### Use a different CDN or host hls.js yourself
 
+The player first checks for a supported `window.Hls` and creates a separate instance for each source. If the global is missing or unusable, the player imports the configured ES module.
+
 Set `Video360WebConfig.hlsScriptUrl` before `runApp()` to load a trusted hls.js ES module from another CDN.
 
 ```dart
