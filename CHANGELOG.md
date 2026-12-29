@@ -1,34 +1,19 @@
 ## 1.0.0
 
-### Migration
-
-* **Web compatibility** — Prefer hls.js for quality selection and fall back to automatic native HLS playback when hls.js is unavailable.
-* **Breaking change** — Replace `isRepeat` with `loop` on `Video360View` and `Video360Controller`. Looping and autoplay both default to `false`.
-* Use Flutter 3.47.0 or later and Dart 3.13.0 or later in the 3.x series. Android now requires API 24 or later.
-* Replace the deprecated `url` and `filePath` view parameters with `source`. See the [migration examples](README.md#migrating-existing-code).
-
-### Features
-
-* Allow apps to choose a CDN or self-host hls.js with `Video360WebConfig.hlsScriptUrl`.
-* Add optional HLS quality selection and callbacks for available and active renditions. Auto remains the default. Android and web with hls.js support fixed renditions, while iOS 15 and later support preferred maximums. Try the selector in the example app.
-* Play MP4 and HLS videos on Flutter web with WebGL 2, drag controls and browser fullscreen.
-* Choose a network video (`Video360WebUri`), Flutter asset (`Video360AssetUri`) or local file (`Video360FileUri`, Android and iOS only).
-* Switch videos with `controller.load()` or by updating the view’s `source`. Pass `source: null` to clear the video.
-* Use `autoPlay` to start playback when a source loads. Call `play()` after a video ends to replay it from the beginning.
-* Change looping and mobile motion controls during playback with `setLoop()` and `setUseSensor()`. The view also picks up changes to `loop`, `useSensor` and `onPlayInfo` when it rebuilds.
-* Request portrait, landscape or system orientation with `setOrientation()`. On the web, landscape requests fullscreen.
-
-### Platform changes and fixes
-
-* Replace method channel calls and playback polling with Pigeon 31.1.0 and a playback stream for each view.
-* Cancel playback subscriptions and release native resources when a view is replaced or removed.
-* Upgrade AndroidX Media3 to 1.11.2. Reuse ExoPlayer when changing videos or resetting playback on Android, and allow pausing while buffering.
-* Prevent oversized Metal textures in portrait mode on iOS and adjust the camera’s field of view when the player resizes.
-* Stop SceneKit rendering and motion updates on iOS when playback pauses or the app becomes inactive.
+* **Flutter web support** — Play 360° MP4 and HLS videos with WebGL 2 in JavaScript and WebAssembly builds.
+* **HLS quality selection** — Auto is the default. Select a fixed quality on Android and web with hls.js, or set a preferred maximum on iOS 15 and later.
+* **Web streaming** — Support HLS playback with native fallback and a configurable hls.js script URL.
+* **Video sources** — Play network streams and bundled Flutter assets on all platforms, plus local files on Android and iOS. Switch videos with `controller.load()`.
+* **Playback controls** — Start videos automatically with `autoPlay`, toggle looping with `setLoop()` and call `play()` to replay a finished video.
+* **Mobile controls** — Toggle motion tracking per player with `setUseSensor()` and request a screen orientation with `setOrientation()`.
+* **Playback lifecycle** — Replace polling with per-view playback streams. On mobile, pause when the app becomes inactive and resume only videos that were playing.
+* **Breaking change** — Replace `isRepeat` with `loop` on `Video360View` and `Video360Controller`. Both `loop` and `autoPlay` default to `false`.
+* **Deprecation** — Replace `url: videoUrl` with `source: Video360WebUri(videoUrl)`. Existing `url` calls still work.
+* **Minimum requirements** — Flutter 3.47.0, Dart 3.13.0 and Android API 24.
 
 ## 0.0.11
 
-* Fix packaging of `PrivacyInfo.xcprivacy` with Swift Package Manager on iOS.
+* Bundle `PrivacyInfo.xcprivacy` with Swift Package Manager on iOS.
 
 ## 0.0.10
 

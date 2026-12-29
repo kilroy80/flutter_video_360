@@ -235,8 +235,6 @@ On Android and web, seeking preserves the current play or pause state and `reset
 
 **Auto is the default.** The player adapts to network conditions without any extra code. The plugin never adds a quality menu to your view. To offer a choice, use an HLS master playlist that lists several video qualities. Each version of the same video is called a rendition.
 
-The quick start uses a single rendition. To try the menu, open the [example app](example/README.md#try-the-quality-menu) and select **360° flight (quality demo)** from the playback options. The flight stream offers four resolutions from 480 × 240 to 1024 × 512.
-
 ### Show an optional menu
 
 Keep these fields in your widget’s `State` class.
@@ -330,12 +328,12 @@ Removing a `Video360View` disposes its controller. If you recreate the view, use
 
 ## Web setup
 
-Use `Video360AssetUri` for a declared Flutter asset or `Video360WebUri` for a server URL. A path such as `Video360WebUri('/videos/tour.mp4')` points to a file served by your website. Passing `Video360FileUri` or a device-only `file:` or `content:` URL throws `UnsupportedError`.
+Use `Video360WebUri` for hosted videos or `Video360AssetUri` for Flutter assets. Local device files are unsupported.
 
-- Serve HTTPS video from HTTPS pages. For cross-origin media, configure Cross-Origin Resource Sharing (CORS) to allow your app’s origin to fetch the video, HLS playlists, segments and keys.
-- Browsers may block autoplay with audio. Provide a Play button that calls `controller.play()` from a user gesture.
-- For HLS, use a URL path ending in `.m3u8`. Query parameters are fine. By default, both JavaScript and WebAssembly builds use [hls.js 1.7.5 (Full)](https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.mjs) on demand. The Full build supports HLS streams with separate audio playlists, including the 360° flight demo. If hls.js is unsupported or fails to load, the plugin uses native HLS when the browser supports it. Native playback uses Auto only. The quality list stays empty and the example hides the menu. If you use a Content Security Policy, allow the module origin (by default `https://cdn.jsdelivr.net`) in `script-src`.
-- Request fullscreen from a user gesture. Both `portrait` and `system` exit fullscreen initiated by the plugin. Use `Video360Orientation.isWebFullscreen` and `Video360Orientation.webFullscreenChanges` to keep controls in sync when the user presses Escape.
+- **Hosting** — Serve videos over HTTPS. For cross-origin playback, enable CORS for the video, playlists, segments and keys.
+- **Autoplay** — Provide a Play button that calls `controller.play()` if the browser blocks autoplay.
+- **HLS** — Use a playlist URL ending in `.m3u8`. If hls.js is unavailable, supported browsers use native HLS with automatic quality selection.
+- **Fullscreen** — Request fullscreen from a tap or click. Listen to `Video360Orientation.webFullscreenChanges` to detect when the user exits.
 
 ### Use a different CDN or host hls.js yourself
 

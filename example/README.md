@@ -25,11 +25,9 @@ For Android or iOS, replace the last command with `flutter run` and select your 
 
 ## Try the quality menu
 
-The initial 360° video has one rendition. Open **Playback options** (⋯) and choose **360° flight (quality demo)**. The [Ultra Light Flight HLS stream](https://videos.electroteque.org/360/hls/ultra_light_flight.m3u8) offers four resolutions (480 × 240, 640 × 320, 960 × 480 and 1024 × 512) and a separate audio playlist. You can drag to look around while switching quality.
+The menu appears when the player offers at least two HLS quality options. Tap **Auto** to choose a resolution, then select **Auto** again to resume adaptive playback.
 
-1. Tap **Auto** in the top bar. The number beside it shows the current video height in pixels.
-2. Select a resolution. Android and browsers using hls.js request a fixed rendition. Browsers using native HLS stay in Auto and hide this menu. On iOS 15 or later, **Max** sets a preferred upper limit.
-3. Choose **Auto** to resume adaptive playback. Select **Back to first video** in the playback options to return to the initial stream.
+Android and hls.js use a fixed quality. On iOS 15 and later, **Max** sets a preferred upper limit. Browsers using native HLS stay in Auto and hide the menu.
 
 ## Play your own video
 
