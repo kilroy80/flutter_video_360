@@ -5,9 +5,7 @@ import 'package:web/web.dart' as web;
 
 import '../../video_360_platform_interface.dart';
 import '../video_360_quality.dart';
-
-const _moduleUrl =
-    'https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.mjs';
+import 'video_360_web_config.dart';
 
 extension type _Level(JSObject _) implements JSObject {
   external int get width;
@@ -39,14 +37,17 @@ final class Video360WebHls {
 
   /// Null selects browser-managed playback without manual quality controls.
   static Future<Video360WebHls?> create(
-    String Function(String) canPlayType, {
-    String moduleUrl = _moduleUrl,
-  }) async {
+    String Function(String) canPlayType,
+  ) async {
     bool supportsNative() =>
         canPlayType('application/vnd.apple.mpegurl').isNotEmpty ||
         canPlayType('application/x-mpegURL').isNotEmpty;
 
     try {
+      final url = Video360WebConfig.hlsScriptUrl;
+      final moduleUrl = Uri.parse(url).hasScheme
+          ? url
+          : Uri.parse(web.document.baseURI).resolve(url).toString();
       final module = _Module(await importModule(moduleUrl.toJS).toDart);
       if (module.isSupported()) {
         return Video360WebHls._(

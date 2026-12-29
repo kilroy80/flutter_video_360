@@ -9,6 +9,7 @@
 
 ### Features
 
+* Allow apps to choose a CDN or self-host hls.js with `Video360WebConfig.hlsScriptUrl`.
 * Add optional HLS quality selection and callbacks for available and active renditions. Auto remains the default. Android and web with hls.js support fixed renditions, while iOS 15 and later support preferred maximums. Try the selector in the example app.
 * Play MP4 and HLS videos on Flutter web with WebGL 2, drag controls and browser fullscreen.
 * Choose a network video (`Video360WebUri`), Flutter asset (`Video360AssetUri`) or local file (`Video360FileUri`, Android and iOS only).

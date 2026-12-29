@@ -7,3 +7,4 @@ export 'package:video_360/src/view/video_360_view.dart';
 export 'package:video_360/src/video_360_orientation.dart';
 export 'package:video_360/src/video_360_source.dart';
 export 'package:video_360/src/video_360_quality.dart';
+export 'package:video_360/src/web/video_360_web_config.dart';
