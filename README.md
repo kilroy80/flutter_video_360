@@ -1,10 +1,8 @@
 # video_360
 
-Play 360° video in Flutter on Android, iOS and the web. Drag to look around, or turn your phone to change the view. Use an **equirectangular** video, a flat panorama that covers the whole sphere and is usually twice as wide as it is tall.
+A Flutter player for 360° MP4 and HLS video on Android, iOS and the web. Use an **equirectangular** panorama, typically with a 2:1 aspect ratio.
 
-**Want to try it first?** [Run the example app](example/README.md) from a checkout of this repository. It includes playback controls and uses an online video.
-
-[Install](#installation) · [Quick start](#quick-start) · [Video sources](#video-sources) · [View options](#view-options) · [Playback controls](#playback-controls) · [HLS quality](#hls-quality) · [Web setup](#web-setup) · [Troubleshooting](#troubleshooting) · [Full sample](#full-sample)
+[Install](#installation) · [Quick start](#quick-start) · [Video sources](#video-sources) · [View options](#view-options) · [Playback controls](#playback-controls) · [HLS quality](#hls-quality) · [Web setup](#web-setup) · [Migration](#migrating-existing-code) · [Troubleshooting](#troubleshooting) · [Full sample](#full-sample) · [Example app](example/README.md)
 
 ## Supported features
 
@@ -23,13 +21,15 @@ Playback depends on the codecs supported by the device or browser.
 
 ## Installation
 
-Use Flutter 3.47.0 or later with Dart 3.13.0 or later in the 3.x series.
+| Platform or SDK | Requirement |
+| --- | --- |
+| Flutter | 3.47.0 or later |
+| Dart | 3.13.0 or later in the 3.x series |
+| Android | Android 7.0 (API 24) or later |
+| iOS | Use a deployment target supported by your Flutter SDK. Manual HLS quality selection requires iOS 15 or later. |
+| Web | WebGL 2. See [Web setup](#web-setup). |
 
-- **Android** requires Android 7.0 (API 24) or later.
-- **iOS** users can follow the example app, which targets iOS 15.0. The plugin declares iOS 12.0 in its native package files. Use a deployment target supported by your Flutter SDK and dependencies.
-- **Web** requires a browser with WebGL 2. For streaming requirements, see [Web setup](#web-setup).
-
-Add `video_360` from the directory containing your app’s `pubspec.yaml`.
+Run this command in your Flutter project directory.
 
 ```sh
 flutter pub add video_360
@@ -39,7 +39,7 @@ flutter pub add video_360
 
 ### Optional UI dependency for the examples
 
-The examples on this page use `material_ui` for buttons and layout. If you use your own controls, skip this step. To run the examples unchanged, add `material_ui` to your app if you haven’t already.
+Add `material_ui` to run the examples as written. Skip this step if you use your own controls.
 
 ```sh
 flutter pub add material_ui
@@ -47,7 +47,7 @@ flutter pub add material_ui
 
 ### Play your first video
 
-Replace `lib/main.dart` in a test app with the code below. It streams a public video over the internet using HTTP Live Streaming (HLS). You do not need to download a video first.
+Use this code in `lib/main.dart` to play an HLS stream.
 
 ```dart
 import 'package:material_ui/material_ui.dart';
@@ -79,27 +79,21 @@ void main() {
 }
 ```
 
-Run `flutter run` with a mobile device connected or `flutter run -d chrome` for the web. Once the player appears, **tap Play** and drag across the video. Playback starts manually by default. If a browser blocks playback while the stream loads, tap Play again.
+Run `flutter run` on mobile or `flutter run -d chrome` on the web. Tap **Play**, then drag to look around.
 
-### How the player works
-
-1. `Video360View` displays the video. `Expanded` gives it the space above the button.
-2. `source` tells the view where to find the video. Change this line to play your own video.
-3. `onVideo360ViewCreated` gives you the controller for this view. The button uses it to start playback. The callback signals that the view exists. The video may still be buffering.
+`Video360View` needs a bounded size. Here, `Expanded` fills the space above the button. The `onVideo360ViewCreated` callback provides the controller as soon as the view exists. The video may still be buffering.
 
 ## Video sources
 
-Pass one `Video360Source` to the view’s `source` parameter. Choose the type based on where the video is stored.
+Set `source` to one of the following types.
 
-| Where is the video? | Source | When to use it |
+| Video location | Source | Platforms |
 | --- | --- | --- |
-| On a server | `Video360WebUri(videoUrl)` | Stream without bundling the video. |
-| In your Flutter project | `Video360AssetUri('assets/videos/tour.mp4')` | Ship a video that is available immediately after installation. |
-| Already on the phone | `Video360FileUri(localFile.absolute.path)` | Play a completed download or a file selected by the user. Mobile only. |
+| Direct MP4 or HLS URL | `Video360WebUri(videoUrl)` | Android, iOS, web |
+| Flutter asset declared in `pubspec.yaml` | `Video360AssetUri('assets/videos/tour.mp4')` | Android, iOS, web |
+| [File the app can read](#local-files-on-android-and-ios) | `Video360FileUri(localFile.absolute.path)` | Android, iOS |
 
-### Network videos
-
-Despite its name, `Video360WebUri` works on all three platforms. Pass the direct HTTPS URL of an MP4 file or an HLS playlist (`.m3u8`). A link to a page containing a video player usually points to HTML and cannot be played directly.
+For network playback, use a direct HTTPS link to the media file or `.m3u8` playlist. Links to web pages containing a player will not work.
 
 ### Flutter assets
 
@@ -118,41 +112,38 @@ flutter:
 source: const Video360AssetUri('assets/videos/tour.mp4'),
 ```
 
-Use the exact asset key from `pubspec.yaml`, including spaces. Use forward slashes and omit any leading slash, `./` or `../`. Invalid keys throw `ArgumentError`. On mobile, the video works offline and increases the installation size. On the web, Flutter serves the asset with your site. For large videos that users may never watch, consider streaming or downloading them on demand.
+Use the exact asset key, including spaces. Keys must be relative and cannot contain empty segments, `.` or `..`. Invalid keys throw `ArgumentError`.
 
 ### Local files on Android and iOS
 
-Use `Video360FileUri` when your app already has a readable file. For example, if your download code returns a `dart:io` file named `localFile`, pass its absolute path. The following snippet assumes that `localFile` is already in scope.
+**`Video360FileUri` can only play files your app has permission to read.** Providing a path or URI does not grant access. Your app must retain read access throughout playback.
+
+For a readable `dart:io` file named `localFile`, pass its absolute path.
 
 ```dart
 source: Video360FileUri(localFile.absolute.path),
 ```
 
-**A file path tells the player where to look. It does not grant read access.** For offline playback without a storage permission prompt, download the MP4 into your app’s own Documents or Application Support directory. Your app handles downloads, file selection and permissions. Wait for the download to finish before starting playback.
-
-| Where is the video? | Can the app play it? |
+| File location | Access requirements |
 | --- | --- |
-| Your app’s Documents or Application Support directory | Yes. No storage permission prompt is needed for your own files. |
-| Your app’s cache or temporary directory | Yes, while the file exists. The system may remove it to free space. |
-| A video the user selected in Photos, Files or Downloads | Only while your app has read access. For later playback, copy the selected video into your app’s storage while access is valid. |
-| Another app’s private directory | A path alone cannot open it. Obtain a shared or exported copy. |
-| A file on the browser user’s device | Unsupported. Serve it from a web server and use `Video360WebUri`. |
+| Your app’s private storage | The app can read its own files without requesting storage permission. Wait for downloads to finish. |
+| Photos, Files, Downloads or a shared folder | Use a system picker or another platform API to obtain read access. A saved path or URI alone may stop working after the app restarts. |
+| Another app’s private storage | A direct path is insufficient. Use a copy or a URI shared with your app. |
 
-Keep the file readable throughout playback. The plugin passes its location to the native player without loading the entire video into Dart memory.
+**Paths and URIs**
 
-- **Android and iOS** accept an absolute path or an encoded `file://` URI. Pass a raw path directly, even if it contains spaces, Unicode or `#`. The plugin encodes it for you.
-- **Android** also accepts a `content://` URI from a picker or content provider. Keep the read grant valid. A saved URI string alone may stop working after an app restart.
-- **iOS** may give temporary access to files outside the app’s sandbox. If your picker returns a security-scoped URL, your app or picker must manage access. Copying the file into the app’s directory simplifies reuse.
+- **Android and iOS** — Pass an absolute path or an encoded `file://` URI. Leave spaces and special characters in raw paths unescaped. The plugin encodes them.
+- **Android** — You can also pass a `content://` URI while its read grant is valid.
+- **iOS** — For a security-scoped URL, your app or file picker must keep access active during playback.
+- **Web** — `Video360FileUri` throws `UnsupportedError`. Use a hosted URL or a Flutter asset.
+
+For later playback, copy the file into your app’s persistent storage while you still have access. The system may delete cached files.
 
 See [Android app-specific storage](https://developer.android.com/training/data-storage/app-specific) and [Apple security-scoped URLs](https://developer.apple.com/documentation/foundation/nsurl) for platform details.
 
-### Migrating existing code
-
-Replace the deprecated `url: videoUrl` with `source: Video360WebUri(videoUrl)` and `filePath: path` with `source: Video360FileUri(path)`. Remove the old argument when you add `source`. If you used `isRepeat`, rename it to `loop`.
-
 ## View options
 
-Use these parameters when creating a `Video360View`. For example, add `autoPlay: true` and `loop: true` to start automatically and repeat the video.
+Configure playback and callbacks on `Video360View`.
 
 | `Video360View` parameter | Default | Behavior |
 | --- | --- | --- |
@@ -168,7 +159,7 @@ Use these parameters when creating a `Video360View`. For example, add `autoPlay:
 
 ### Playback updates
 
-Add `onPlayInfo` to the `Video360View` in the [quick start](#quick-start), just below `onVideo360ViewCreated`. Each time the playback position or state changes, the callback receives a `Video360PlayInfo` snapshot.
+The `onPlayInfo` callback receives a `Video360PlayInfo` snapshot when the playback position or state changes.
 
 | Field | Meaning |
 | --- | --- |
@@ -190,7 +181,7 @@ See the [full sample](#full-sample) to display the progress below the video.
 
 ## Playback controls
 
-The quick start stores the controller in a local variable. In a `StatefulWidget`, keep it in a field on your `State` class so it survives rebuilds. Add these fields and methods inside your `State` class.
+Store the controller on your widget’s `State` and pass `onPlayerReady` to `onVideo360ViewCreated`.
 
 ```dart
 Video360Controller? controller;
@@ -204,13 +195,13 @@ Future<void> changeVideo(String videoUrl) async {
 }
 ```
 
-Set `onVideo360ViewCreated: onPlayerReady` on the view. Call `changeVideo(videoUrl)` from a button or menu when the user chooses another video. Alternatively, update the widget’s `source` and rebuild it. Rebuilding with the same source type and value keeps the current position. To replay from the beginning, call `reset()` and then `play()`.
+Switch videos with `load()` or rebuild the view with a new `source`. Rebuilding with the same source type and value preserves the playback position.
 
-Each `load()` defaults to manual playback and keeps the current loop and sensor settings unless you override them. Use `controller?.load(source: null)` to clear the video.
+Each `load()` defaults to manual playback and keeps the current loop and sensor settings unless you override them.
 
 ### Controller methods
 
-Call these methods on the controller, for example `await controller?.stop()`. All positions and offsets are in **milliseconds**. Use `jumpTo` for a point on the timeline and `seekTo` for a change relative to the current position.
+Positions and offsets are in **milliseconds**. `jumpTo()` takes an absolute position. `seekTo()` takes a relative offset.
 
 | Method | Effect |
 | --- | --- |
@@ -233,11 +224,41 @@ On Android and web, seeking preserves the current play or pause state and `reset
 
 ## HLS quality
 
-**Auto is the default.** The player adapts to network conditions without any extra code. The plugin never adds a quality menu to your view. To offer a choice, use an HLS master playlist that lists several video qualities. Each version of the same video is called a rendition.
+**Auto is the default.** Manual selection requires an HLS master playlist with multiple video qualities (renditions). The app supplies the selection UI.
 
-### Show an optional menu
+| Platform | Manual selection |
+| --- | --- |
+| Android and web with hls.js | Fixed rendition |
+| iOS 15 and later | Preferred maximum resolution and bitrate. Playback may use a lower quality. |
+| Earlier iOS versions and native browser HLS | Auto only |
 
-Keep these fields in your widget’s `State` class.
+### Video360Quality
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | `int` | Identifier within the current quality list |
+| `width` | `int` | Video width in pixels |
+| `height` | `int` | Video height in pixels |
+| `bitrate` | `int` | Advertised bitrate in bits per second |
+
+Unknown dimensions and bitrates are zero. The active quality can have ID `-1` when only the display size is known.
+
+### Quality controls
+
+| Controller API | Behavior |
+| --- | --- |
+| `await controller.getQualityList()` | Returns the available renditions. The list can be empty while the playlist loads. |
+| `await controller.setQuality(choice)` | Requests a rendition from the current list. The switch can take time or briefly buffer. |
+| `await controller.setQuality(null)` | Restores Auto. Loading another source also restores Auto. |
+| `controller.selectedQuality` | The requested rendition, or `null` in Auto mode. |
+| `controller.qualityMode` | Reports `Video360QualityMode.auto`, `.fixed` or `.maximum`. |
+| `await controller.getCurrentQuality()` | Returns the active rendition or `null` while unknown. |
+
+Select a rendition from the latest list. Passing an unavailable rendition throws `ArgumentError`.
+
+### View callbacks
+
+Use `onQualityListChanged` for available choices and `onCurrentQualityChanged` for the active quality, including automatic switches. Store both values in your widget’s `State`.
 
 ```dart
 Video360Controller? controller;
@@ -245,7 +266,7 @@ List<Video360Quality> qualities = const [];
 Video360Quality? current;
 ```
 
-Add these arguments to `Video360View`. The first callback supplies the choices. The second reports what the player is showing, even in Auto mode.
+Register the callbacks on `Video360View`.
 
 ```dart
 onVideo360ViewCreated: (player) => controller = player,
@@ -253,7 +274,9 @@ onQualityListChanged: (list) => setState(() => qualities = list),
 onCurrentQualityChanged: (quality) => setState(() => current = quality),
 ```
 
-Place this widget in the same `Column` as the player. It hides the menu for MP4, an empty player and a single rendition. The example uses `-1` as a menu value for Auto because selecting a null popup item would dismiss the menu.
+### Optional quality menu
+
+Add this menu to the player’s `Column`. It appears only when at least two qualities are available. The menu maps `-1` to Auto.
 
 ```dart
 if (qualities.length > 1)
@@ -272,32 +295,13 @@ if (qualities.length > 1)
   ),
 ```
 
-### Control quality without a menu
-
-| Controller API | Behavior |
-| --- | --- |
-| `await controller.getQualityList()` | Returns the available renditions. The list can be empty while the playlist loads. |
-| `await controller.setQuality(choice)` | Requests a rendition from the current list. The switch can take time or briefly buffer. |
-| `await controller.setQuality(null)` | Restores Auto. Loading another source also restores Auto. |
-| `controller.selectedQuality` | The requested rendition, or `null` in Auto mode. |
-| `controller.qualityMode` | Reports `Video360QualityMode.auto`, `.fixed` or `.maximum`. |
-| `await controller.getCurrentQuality()` | Returns the active rendition or `null` while unknown. |
-
-On Android and web with hls.js, a manual selection fixes the rendition until you return to Auto or load another video. On iOS 15 and later, AVPlayer treats the resolution and bitrate as preferred upper limits. It may play a lower resolution. Label the choice **Max** on iOS. Earlier iOS versions retain automatic playback.
-
-`Video360Quality` provides `width` and `height` in pixels, `bitrate` in bits per second and an `id` local to the current list. Unknown values are zero. When the player can only identify the displayed dimensions, the current quality may have ID `-1`. Always select an entry from the latest list. Passing an unavailable rendition throws `ArgumentError`.
-
 ## Sensor controls
 
-Dragging works on every platform. On Android and iOS, device motion is also enabled by default. Set `useSensor: false` on the view for touch only. To change the setting during playback, call `await controller?.setUseSensor(false)` or `await controller?.setUseSensor(true)`.
-
-Each player keeps its own sensor setting. Changing it leaves the playback position unchanged. The web uses mouse or touch gestures only.
+Android and iOS combine touch and motion by default. Set `useSensor: false` or call `controller.setUseSensor(false)` for touch only. Each view keeps its own setting across video changes. Web supports mouse and touch only.
 
 ## Screen orientation
 
-**To follow your app’s existing rotation settings, skip `setOrientation()`.** On Android and iOS, motion controls automatically follow the displayed screen orientation, even when you switch modes without turning the phone.
-
-The `Video360Orientation` enum controls the entire app window. A request from one player affects all views in that window.
+Orientation requests affect the entire app window. Omit `setOrientation()` to keep your app’s rotation settings.
 
 | Setting | Android and iOS | Web |
 | --- | --- | --- |
@@ -320,11 +324,9 @@ Future<void> releaseOrientation(Video360Controller controller) =>
 
 ## Playback lifecycle
 
-Each `Video360View` has its own controller and playback position. If you display multiple videos, store each controller separately.
+Each view owns its controller and **disposes it automatically** when removed. Use the new controller from `onVideo360ViewCreated` if the view is recreated.
 
-On Android and iOS, playback and motion tracking pause when the app becomes inactive. When the app returns, each view resumes only if it was playing. A manually paused video stays paused. This behavior applies while the view survives. Save the position in your app if you need to restore playback after process termination.
-
-Removing a `Video360View` disposes its controller. If you recreate the view, use the new controller from `onVideo360ViewCreated`.
+On Android and iOS, playback and motion tracking pause when the app becomes inactive. Only previously playing videos resume. Save the position separately if you need to restore it after process termination.
 
 ## Web setup
 
@@ -337,16 +339,26 @@ Use `Video360WebUri` for hosted videos or `Video360AssetUri` for Flutter assets.
 
 ### Use a different CDN or host hls.js yourself
 
-The default URL is available as `Video360WebConfig.defaultHlsScriptUrl`. To change the CDN or release, set the full URL of a trusted hls.js ES module before `runApp()`. Replace the example URL with your module URL. The video playlist still goes in `Video360WebUri`.
+Set `Video360WebConfig.hlsScriptUrl` before `runApp()` to load a trusted hls.js ES module from another CDN.
 
 ```dart
 Video360WebConfig.hlsScriptUrl =
     'https://cdn.example.com/vendor/hls.min.mjs';
 ```
 
-For a self-hosted copy at `web/js/hls.min.mjs`, set `Video360WebConfig.hlsScriptUrl = 'js/hls.min.mjs'`. Relative paths resolve against the page’s base URL. Serve the module with a JavaScript MIME type and allow its origin in your Content Security Policy.
+For self-hosting, use a path such as `js/hls.min.mjs` relative to the page’s base URL. Serve the module with a JavaScript MIME type and allow its origin in your Content Security Policy.
 
-Call `Video360WebConfig.reset()` or assign `null` to restore the default URL. Changes apply to the next HLS load across all web players. Active streams, MP4 playback and native Android and iOS players are unaffected.
+Call `Video360WebConfig.reset()` or assign `null` to restore `Video360WebConfig.defaultHlsScriptUrl`. Changes apply to the next HLS load on web.
+
+## Migrating existing code
+
+| Previous API | Replacement |
+| --- | --- |
+| `url: videoUrl` | `source: Video360WebUri(videoUrl)` |
+| `filePath: path` | `source: Video360FileUri(path)` |
+| `isRepeat` | `loop` |
+
+Remove `url` and `filePath` when using `source`.
 
 ## Troubleshooting
 
@@ -354,7 +366,7 @@ Call `Video360WebConfig.reset()` or assign `null` to restore the default URL. Ch
 | --- | --- |
 | The player stays still after launch. | Tap Play. Playback starts manually by default. For automatic playback, set `autoPlay: true` when loading the source. |
 | There is sound but no visible video. | Give the view a width and height using `Expanded`, `SizedBox` or `AspectRatio`. Check whether the device can decode the video. |
-| No quality menu appears in the example. | Check that the master playlist advertises at least two playable video renditions. A direct media playlist and native browser HLS playback offer no manual choices. |
+| Manual quality selection is unavailable. | Check that the master playlist advertises at least two playable video renditions. A direct media playlist and native browser HLS playback offer no manual choices. |
 | A network video fails on the web. | Check the browser’s Network panel for failed requests. Verify the direct media URL and [web server settings](#web-setup). |
 | A bundled video cannot be found. | Match the spelling and capitalization in `Video360AssetUri` and `pubspec.yaml`. Rebuild after adding assets. |
 | A downloaded file will not open. | Check that the download finished and the file still exists. A picker’s permission may have expired. See [local file access](#local-files-on-android-and-ios). |
@@ -364,11 +376,7 @@ Call `Video360WebConfig.reset()` or assign `null` to restore the default URL. Ch
 
 ## Full sample
 
-This example uses [`material_ui`](#optional-ui-dependency-for-the-examples) for playback buttons, elapsed time and display controls. The video loops. Tap Play if the browser blocks autoplay.
-
-Paste the code below into `lib/main.dart`. The `ValueListenableBuilder` rebuilds only the time display when progress changes.
-
-For a more complete interface with a timeline slider, see the [example app](example/lib/main.dart). Follow the [example app instructions](example/README.md) to run it.
+This [`material_ui`](#optional-ui-dependency-for-the-examples) example combines playback controls, progress updates and orientation handling. For a seek bar and quality menu, see the [example app](example/lib/main.dart).
 
 ```dart
 import 'package:flutter/foundation.dart' show kIsWeb;
