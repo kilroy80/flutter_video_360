@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:video_360/src/video.g.dart';
+import 'package:video_360/src/video_360_api.g.dart';
 import 'package:video_360/video_360.dart';
 import 'package:video_360/video_360_platform_interface.dart';
 

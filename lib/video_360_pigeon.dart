@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-import 'src/video.g.dart';
+import 'src/video_360_api.g.dart';
 import 'src/video_360_play_info.dart';
 import 'video_360_platform_interface.dart';
 

@@ -2,7 +2,7 @@ import 'package:pigeon/pigeon.dart';
 
 @ConfigurePigeon(
   PigeonOptions(
-    dartOut: 'lib/src/video.g.dart',
+    dartOut: 'lib/src/video_360_api.g.dart',
     kotlinOut: 'android/src/main/kotlin/com/kino/video_360/Video360Api.g.kt',
     kotlinOptions: KotlinOptions(package: 'com.kino.video_360'),
     swiftOut: 'ios/video_360/Sources/video_360/Video360Api.g.swift',
