@@ -29,13 +29,23 @@ Use Flutter 3.47.0 or later with Dart 3.13.0 or later in the 3.x series.
 - **iOS** users can follow the example app, which targets iOS 15.0. The plugin declares iOS 12.0 in its native package files. Use a deployment target supported by your Flutter SDK and dependencies.
 - **Web** requires a browser with WebGL 2. For streaming requirements, see [Web setup](#web-setup).
 
-Run the following command in the Flutter app directory that contains `pubspec.yaml`. Both examples on this page import `material_ui` for the buttons and layout. If you supply your own controls, you can omit `material_ui` from the command.
+Add `video_360` from the directory containing your app’s `pubspec.yaml`.
 
 ```sh
-flutter pub add video_360 material_ui
+flutter pub add video_360
 ```
 
 ## Quick start
+
+### Optional UI dependency for the examples
+
+The examples on this page use `material_ui` for buttons and layout. If you use your own controls, skip this step. To run the examples unchanged, add `material_ui` to your app if you haven’t already.
+
+```sh
+flutter pub add material_ui
+```
+
+### Play your first video
 
 Replace `lib/main.dart` in a test app with the code below. It streams a public video over the internet using HTTP Live Streaming (HLS). You do not need to download a video first.
 
@@ -356,7 +366,7 @@ Call `Video360WebConfig.reset()` or assign `null` to restore the default URL. Ch
 
 ## Full sample
 
-This example uses the [quick start](#quick-start) dependencies and adds playback buttons, elapsed time and display controls. The video loops. Tap Play if the browser blocks autoplay.
+This example uses [`material_ui`](#optional-ui-dependency-for-the-examples) for playback buttons, elapsed time and display controls. The video loops. Tap Play if the browser blocks autoplay.
 
 Paste the code below into `lib/main.dart`. The `ValueListenableBuilder` rebuilds only the time display when progress changes.
 
